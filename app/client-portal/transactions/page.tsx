@@ -372,13 +372,8 @@ export default function ClientTransactionsPage() {
         key: "memberName",
         header: "Assigned to",
         render: (row: ClientTransaction) => (
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 bg-linear-to-br from-[#f08c2b] to-[#d97b1e] rounded-full flex items-center justify-center text-white text-[11px] font-bold shrink-0 shadow-xs">
-              {clientInitials(row.memberName || currentClient?.fullName || "")}
-            </div>
-            <div className="font-medium text-xs truncate max-w-[130px]">
-              {row.memberName || currentClient?.fullName || "—"}
-            </div>
+          <div className="font-medium text-xs truncate max-w-[160px]">
+            {row.memberName || currentClient?.fullName || "—"}
           </div>
         ),
       },
@@ -396,7 +391,7 @@ export default function ClientTransactionsPage() {
             "Loan Repayment":
               "bg-purple-100 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-800",
             "Fee Payment":
-              "bg-orange-100 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-800",
+              "bg-brand/15 text-brand border border-brand/25 dark:bg-brand/25 dark:text-brand dark:border-brand/40",
             Transfer:
               "bg-gray-100 text-gray-700 border border-gray-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
             "Interest Payment":
@@ -437,7 +432,7 @@ export default function ClientTransactionsPage() {
                 "font-semibold text-xs font-mono",
                 isDeposit
                   ? "text-emerald-600 dark:text-emerald-400"
-                  : "text-[#f08c2b]",
+                  : "text-brand",
               )}
             >
               {formatMoney(Number(row.amount))}
@@ -568,7 +563,7 @@ export default function ClientTransactionsPage() {
     [],
   );
 
-  const BREAKDOWN_COLORS = ["#10b981", "#ef4444", "#f08c2b"];
+  const BREAKDOWN_COLORS = ["#10b981", "#ef4444", "var(--ui-p-600)"];
 
   return (
     <motion.div
@@ -659,7 +654,7 @@ export default function ClientTransactionsPage() {
           {/* Breakdown Pie Chart */}
           <Card className="border-border/80 shadow-xs bg-card overflow-hidden">
             <CardHeader className="border-b border-border/60 bg-muted/20 pb-3 flex flex-row items-center gap-2">
-              <Activity className="h-4.5 w-4.5 text-[#f08c2b]" />
+              <Activity className="h-4.5 w-4.5 text-brand" />
               <CardTitle className="text-sm font-semibold">
                 Activity Breakdown
               </CardTitle>
@@ -711,7 +706,7 @@ export default function ClientTransactionsPage() {
           {/* Reference guidelines Card */}
           <Card className="border-border/80 shadow-xs bg-card overflow-hidden">
             <CardHeader className="border-b border-border/60 bg-muted/20 pb-3 flex flex-row items-center gap-2">
-              <Calendar className="h-4.5 w-4.5 text-[#f08c2b]" />
+              <Calendar className="h-4.5 w-4.5 text-brand" />
               <CardTitle className="text-sm font-semibold">
                 Reconciliation Terms
               </CardTitle>
@@ -735,8 +730,8 @@ export default function ClientTransactionsPage() {
                   receipt upload to payments@senteloans.com.
                 </p>
               </div>
-              <div className="flex items-start gap-2 bg-[#f08c2b]/5 border border-[#f08c2b]/15 p-2.5 rounded-lg text-[10px] leading-relaxed text-muted-foreground">
-                <Info className="h-4 w-4 text-[#f08c2b] shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 bg-brand/5 border border-brand/15 p-2.5 rounded-lg text-[10px] leading-relaxed text-muted-foreground">
+                <Info className="h-4 w-4 text-brand shrink-0 mt-0.5" />
                 <span>
                   Discrepancies in running balances should be reported to the
                   audit committee within **30 days**.

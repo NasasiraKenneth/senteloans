@@ -22,7 +22,7 @@ import {
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" as const } },
 }
 
 const staggerContainer = {
@@ -35,10 +35,10 @@ const staggerContainer = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-black text-zinc-100 selection:bg-orange-500 selection:text-black font-sans antialiased">
+    <div className="min-h-screen bg-black text-zinc-100 selection:bg-brand selection:text-brand-foreground font-sans antialiased">
       {/* Dynamic Background Glow */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-b from-orange-500/15 via-orange-500/5 to-transparent blur-3xl" />
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-b from-brand/15 via-brand/5 to-transparent blur-3xl" />
       </div>
 
       {/* Header */}
@@ -52,17 +52,17 @@ export default function PrivacyPolicyPage() {
                   size="sm"
                   className="text-zinc-400 hover:text-white hover:bg-zinc-900 text-xs font-semibold"
                 >
-                  <ArrowLeft className="h-4 w-4 mr-1.5 text-orange-500" />
+                  <ArrowLeft className="h-4 w-4 mr-1.5 text-brand" />
                   Back to Home
                 </Button>
               </Link>
               <div className="h-5 w-px bg-zinc-800 hidden sm:block" />
               <Link href="/" className="flex items-center space-x-2.5">
-                <div className="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center shadow-md shadow-orange-500/20">
+                <div className="w-8 h-8 rounded-lg bg-brand/100 flex items-center justify-center shadow-md shadow-brand/20">
                   <Coins className="h-4 w-4 text-black" />
                 </div>
                 <span className="text-lg font-bold tracking-tight text-white flex items-center">
-                  MIKOPO<span className="text-orange-500 ml-0.5">.</span>
+                  MIKOPO<span className="text-brand ml-0.5">.</span>
                 </span>
               </Link>
             </div>
@@ -77,7 +77,7 @@ export default function PrivacyPolicyPage() {
                 </Button>
               </Link>
               <Link href="/login">
-                <Button className="bg-orange-500 hover:bg-orange-600 text-black font-semibold text-xs h-9 px-4 shadow-lg shadow-orange-500/20">
+                <Button className="bg-brand hover:bg-brand-700 text-brand-foreground font-semibold text-xs h-9 px-4 shadow-lg shadow-brand/20">
                   Staff Login <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
                 </Button>
               </Link>
@@ -90,7 +90,7 @@ export default function PrivacyPolicyPage() {
       <section className="relative z-10 pt-16 pb-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto text-center">
         <motion.div initial="hidden" animate="visible" variants={staggerContainer} className="space-y-4">
           <motion.div variants={fadeInUp} className="inline-block">
-            <span className="text-xs font-mono uppercase tracking-widest text-orange-500 bg-orange-500/10 px-3 py-1 rounded-full border border-orange-500/20">
+            <span className="text-xs font-mono uppercase tracking-widest text-brand bg-brand/100/10 px-3 py-1 rounded-full border border-brand/20">
               Data Security & Governance
             </span>
           </motion.div>
@@ -118,7 +118,7 @@ export default function PrivacyPolicyPage() {
           <motion.div variants={fadeInUp} whileHover={{ y: -3 }}>
             <Card className="bg-zinc-950 border-zinc-900 hover:border-zinc-800 transition-all rounded-xl h-full">
               <CardContent className="p-6 text-center">
-                <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-orange-500 mx-auto mb-4">
+                <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-brand mx-auto mb-4">
                   <Shield className="h-6 w-6" />
                 </div>
                 <h3 className="text-base font-bold text-white mb-2">PostgreSQL RLS Security</h3>
@@ -132,7 +132,7 @@ export default function PrivacyPolicyPage() {
           <motion.div variants={fadeInUp} whileHover={{ y: -3 }}>
             <Card className="bg-zinc-950 border-zinc-900 hover:border-zinc-800 transition-all rounded-xl h-full">
               <CardContent className="p-6 text-center">
-                <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-orange-500 mx-auto mb-4">
+                <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-brand mx-auto mb-4">
                   <Lock className="h-6 w-6" />
                 </div>
                 <h3 className="text-base font-bold text-white mb-2">Data Minimization</h3>
@@ -146,7 +146,7 @@ export default function PrivacyPolicyPage() {
           <motion.div variants={fadeInUp} whileHover={{ y: -3 }}>
             <Card className="bg-zinc-950 border-zinc-900 hover:border-zinc-800 transition-all rounded-xl h-full">
               <CardContent className="p-6 text-center">
-                <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-orange-500 mx-auto mb-4">
+                <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-brand mx-auto mb-4">
                   <Eye className="h-6 w-6" />
                 </div>
                 <h3 className="text-base font-bold text-white mb-2">Audit Transparency</h3>
@@ -173,7 +173,7 @@ export default function PrivacyPolicyPage() {
             <Card className="bg-zinc-950 border-zinc-900 rounded-xl">
               <CardHeader className="p-6 border-b border-zinc-900">
                 <CardTitle className="text-lg font-bold text-white flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-orange-500" />
+                  <FileText className="h-5 w-5 text-brand" />
                   1. Introduction
                 </CardTitle>
               </CardHeader>
@@ -190,7 +190,7 @@ export default function PrivacyPolicyPage() {
             <Card className="bg-zinc-950 border-zinc-900 rounded-xl">
               <CardHeader className="p-6 border-b border-zinc-900">
                 <CardTitle className="text-lg font-bold text-white flex items-center gap-2">
-                  <Users className="h-5 w-5 text-orange-500" />
+                  <Users className="h-5 w-5 text-brand" />
                   2. Information We Collect
                 </CardTitle>
               </CardHeader>
@@ -251,7 +251,7 @@ export default function PrivacyPolicyPage() {
                   },
                 ].map((item, idx) => (
                   <div key={idx} className="flex items-start gap-3 p-3 rounded-lg bg-black border border-zinc-900">
-                    <CheckCircle className="h-4 w-4 text-orange-500 shrink-0 mt-0.5" />
+                    <CheckCircle className="h-4 w-4 text-brand shrink-0 mt-0.5" />
                     <div>
                       <span className="text-xs font-semibold text-white">{item.title}: </span>
                       <span className="text-xs text-zinc-400">{item.desc}</span>
@@ -267,7 +267,7 @@ export default function PrivacyPolicyPage() {
             <Card className="bg-zinc-950 border-zinc-900 rounded-xl">
               <CardHeader className="p-6 border-b border-zinc-900">
                 <CardTitle className="text-lg font-bold text-white flex items-center gap-2">
-                  <Shield className="h-5 w-5 text-orange-500" />
+                  <Shield className="h-5 w-5 text-brand" />
                   4. Data Security & Multi-Tenant Protection
                 </CardTitle>
               </CardHeader>
@@ -304,7 +304,7 @@ export default function PrivacyPolicyPage() {
             <Card className="bg-zinc-950 border-zinc-900 rounded-xl">
               <CardHeader className="p-6 border-b border-zinc-900">
                 <CardTitle className="text-lg font-bold text-white flex items-center gap-2">
-                  <Clock className="h-5 w-5 text-orange-500" />
+                  <Clock className="h-5 w-5 text-brand" />
                   5. Data Retention
                 </CardTitle>
               </CardHeader>
@@ -317,7 +317,7 @@ export default function PrivacyPolicyPage() {
                 ].map((row, idx) => (
                   <div key={idx} className="flex justify-between items-center p-3 rounded-lg bg-black border border-zinc-900 text-xs">
                     <span className="font-medium text-white">{row.type}</span>
-                    <span className="text-orange-400 font-mono">{row.duration}</span>
+                    <span className="text-brand-400 font-mono">{row.duration}</span>
                   </div>
                 ))}
               </CardContent>
@@ -336,19 +336,19 @@ export default function PrivacyPolicyPage() {
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs pt-2">
                   <div className="p-3 rounded-lg bg-black border border-zinc-900 space-y-1">
-                    <div className="text-orange-500 font-bold flex items-center gap-1.5">
+                    <div className="text-brand font-bold flex items-center gap-1.5">
                       <Mail className="h-3.5 w-3.5" /> Email
                     </div>
                     <div className="text-zinc-300 font-mono">privacy@mikopo.africa</div>
                   </div>
                   <div className="p-3 rounded-lg bg-black border border-zinc-900 space-y-1">
-                    <div className="text-orange-500 font-bold flex items-center gap-1.5">
+                    <div className="text-brand font-bold flex items-center gap-1.5">
                       <Phone className="h-3.5 w-3.5" /> Phone
                     </div>
                     <div className="text-zinc-300 font-mono">+256 700 000 000</div>
                   </div>
                   <div className="p-3 rounded-lg bg-black border border-zinc-900 space-y-1">
-                    <div className="text-orange-500 font-bold flex items-center gap-1.5">
+                    <div className="text-brand font-bold flex items-center gap-1.5">
                       <MapPin className="h-3.5 w-3.5" /> Offices
                     </div>
                     <div className="text-zinc-300">Kampala & Nairobi</div>
@@ -364,7 +364,7 @@ export default function PrivacyPolicyPage() {
       <footer className="relative z-10 bg-black border-t border-zinc-900 text-zinc-500 py-12 px-4 sm:px-6 lg:px-8 text-xs">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center space-x-3">
-            <div className="w-7 h-7 rounded-lg bg-orange-500 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-brand/100 flex items-center justify-center">
               <Coins className="h-4 w-4 text-black" />
             </div>
             <span className="text-base font-bold text-white">MIKOPO.</span>

@@ -322,10 +322,11 @@ export async function POST(req: Request) {
       if (accessResponse) {
         return NextResponse.json(accessResponse.body, { status: accessResponse.status })
       }
+      const errCode = String(created.error || "")
       const statusCode =
-        created.error === "unclaimed_deposit_number_generation_failed"
+        errCode === "unclaimed_deposit_number_generation_failed"
           ? 500
-          : created.error === "invalid_bank_account" || created.error === "bank_account_required"
+          : errCode === "invalid_bank_account" || errCode === "bank_account_required"
             ? 400
             : 403
       return NextResponse.json({ error: created.error }, { status: statusCode })

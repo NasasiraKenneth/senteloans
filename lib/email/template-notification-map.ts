@@ -41,6 +41,8 @@ export const EMAIL_TEMPLATE_NOTIFICATION_TYPE: Record<string, NotificationType> 
   "loan.rejected_staff": "loan_rejected",
   "loan.partially_disbursed_staff": "loan_partially_disbursed",
   "loan.fully_disbursed_staff": "loan_disbursed",
+  "investment.report_posted": "investment_report_posted",
+  "investment.status_changed": "investment_status_changed",
 }
 
 export function notificationTypeForEmailTemplate(template: string): NotificationType | null {

@@ -193,7 +193,7 @@ export async function GET(req: Request) {
       }
     })
 
-    if (result && "error" in result) {
+    if (result && "error" in result && typeof result.error === "string") {
       const statusCode =
         result.error === "no_app_user_profile" || result.error.startsWith("missing_permission:") ? 403 : 400
       return NextResponse.json({ error: result.error }, { status: statusCode })

@@ -1,6 +1,21 @@
-export type EmailProvider = "mailgun" | "smtp" | "sendgrid" | "ses"
+export type EmailProvider =
+  | "mailgun"
+  | "smtp"
+  | "sendgrid"
+  | "resend"
+  | "postmark"
+  | "brevo"
 
-export const EMAIL_PROVIDERS: EmailProvider[] = ["mailgun", "smtp", "sendgrid", "ses"]
+export const EMAIL_PROVIDERS: EmailProvider[] = [
+  "mailgun",
+  "smtp",
+  "sendgrid",
+  "resend",
+  "postmark",
+  "brevo",
+]
+
+export type MailgunRegion = "us" | "eu"
 
 export type EmailAttachmentSpec =
   | { kind: "invoice"; invoiceId: string }
@@ -20,6 +35,7 @@ export interface BranchEmailSettingsRow {
   from_email: string | null
   reply_to_email: string | null
   domain: string | null
+  mailgun_region: string | null
   api_key: string | null
   smtp_host: string | null
   smtp_port: number | null

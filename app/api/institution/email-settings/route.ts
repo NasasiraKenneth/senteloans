@@ -11,9 +11,11 @@ import {
 } from "@/lib/api/rbac"
 import {
   loadBranchEmailSettings,
+  normalizeMailgunRegion,
   toPublicEmailSettings,
   type PublicEmailSettings,
 } from "@/lib/email/settings"
+import { encryptSecret, decryptSecret } from "@/lib/security/secret-box"
 import { EMAIL_PROVIDERS, type EmailProvider } from "@/lib/email/types"
 
 const isEmail = (v: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
@@ -28,6 +30,7 @@ type PutBody = {
   fromEmail?: string | null
   replyToEmail?: string | null
   domain?: string | null
+  mailgunRegion?: string | null
   apiKey?: string | null
   smtpHost?: string | null
   smtpPort?: number | null
@@ -63,6 +66,7 @@ export async function GET(req: Request) {
           fromEmail: null,
           replyToEmail: null,
           domain: null,
+          mailgunRegion: "us",
           smtpHost: null,
           smtpPort: null,
           smtpUsername: null,
@@ -120,6 +124,7 @@ export async function PUT(req: Request) {
     const fromEmail = body.fromEmail == null ? null : String(body.fromEmail).trim() || null
     const replyToEmail = body.replyToEmail == null ? null : String(body.replyToEmail).trim() || null
     const domain = body.domain == null ? null : String(body.domain).trim() || null
+    const mailgunRegion = normalizeMailgunRegion(body.mailgunRegion)
     const apiKeyInput = body.apiKey == null ? null : String(body.apiKey).trim() || null
     const smtpHost = body.smtpHost == null ? null : String(body.smtpHost).trim() || null
     const smtpPort =
@@ -155,13 +160,13 @@ export async function PUT(req: Request) {
       if (!allowed) return { error: "missing_permission:edit_branch_financial_info" as const }
 
       const existing = await loadBranchEmailSettings(client, actor.branch_id)
-      const apiKey = apiKeyInput || existing?.api_key || null
-      const smtpPassword = smtpPasswordInput || existing?.smtp_password || null
+      const effectiveApiKeyPlain = apiKeyInput || decryptSecret(existing?.api_key) || null
+      const effectiveSmtpPasswordPlain = smtpPasswordInput || decryptSecret(existing?.smtp_password) || null
 
       if (isActive && provider === "mailgun") {
         if (!fromEmail) return { error: "from_email_required" as const }
         if (!domain) return { error: "domain_required" as const }
-        if (!apiKey) return { error: "api_key_required" as const }
+        if (!effectiveApiKeyPlain) return { error: "api_key_required" as const }
       }
 
       if (isActive && provider === "smtp") {
@@ -171,23 +176,32 @@ export async function PUT(req: Request) {
           return { error: "smtp_port_required" as const }
         }
         if (!smtpUsername) return { error: "smtp_username_required" as const }
-        if (!smtpPassword) return { error: "smtp_password_required" as const }
+        if (!effectiveSmtpPasswordPlain) return { error: "smtp_password_required" as const }
       }
 
-      if (isActive && (provider === "sendgrid" || provider === "ses")) {
-        return { error: "provider_not_implemented" as const }
+      if (
+        isActive &&
+        (provider === "sendgrid" || provider === "resend" || provider === "postmark" || provider === "brevo")
+      ) {
+        if (!fromEmail) return { error: "from_email_required" as const }
+        if (!effectiveApiKeyPlain) return { error: "api_key_required" as const }
       }
+
+      // Encrypt credentials at rest (also migrates any legacy plaintext credentials on save)
+      const encryptedApiKey = encryptSecret(effectiveApiKeyPlain)
+      const encryptedSmtpPassword = encryptSecret(effectiveSmtpPasswordPlain)
 
       await client.query(
         `INSERT INTO email_settings (
-           institution_id, branch_id, provider, from_email, reply_to_email, domain,
+           institution_id, branch_id, provider, from_email, reply_to_email, domain, mailgun_region,
            api_key, smtp_host, smtp_port, smtp_username, smtp_password, is_active, updated_at
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NOW())
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,NOW())
          ON CONFLICT (branch_id) DO UPDATE SET
            provider = EXCLUDED.provider,
            from_email = EXCLUDED.from_email,
            reply_to_email = EXCLUDED.reply_to_email,
            domain = EXCLUDED.domain,
+           mailgun_region = EXCLUDED.mailgun_region,
            api_key = COALESCE(NULLIF(EXCLUDED.api_key, ''), email_settings.api_key),
            smtp_host = EXCLUDED.smtp_host,
            smtp_port = EXCLUDED.smtp_port,
@@ -202,11 +216,12 @@ export async function PUT(req: Request) {
           fromEmail,
           replyToEmail,
           domain,
-          apiKey,
+          mailgunRegion,
+          encryptedApiKey,
           smtpHost,
           Number.isFinite(smtpPort) ? smtpPort : null,
           smtpUsername,
-          smtpPassword,
+          encryptedSmtpPassword,
           isActive,
         ],
       )

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
 import { useStaffSession } from "@/components/staff-session-provider"
+import { PageLoader } from "@/components/page-loader"
 import {
   ArrowLeft,
   User,
@@ -532,16 +533,7 @@ export default function UserProfilePage() {
   }
 
   if (loading) {
-    return (
-      <>
-        <div className="flex min-h-[70vh] w-full items-center justify-center">
-          <div className="text-center">
-            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
-            <p className="text-muted-foreground">Loading Member...</p>
-          </div>
-        </div>
-      </>
-    )
+    return <PageLoader message="Loading member…" />
   }
 
   if (!user) {
@@ -882,7 +874,7 @@ export default function UserProfilePage() {
               >
                 {([
                   ...(showShares
-                    ? [{ key: "shares", label: "Share Value", value: formatCurrency(user.totalShareValue || 0), sub: `${user.numberOfShares || 0} ${(user.numberOfShares || 0) === 1 ? "share" : "shares"}`, icon: TrendingUp, accent: "text-orange-600", chip: "bg-orange-100" }]
+                    ? [{ key: "shares", label: "Share Value", value: formatCurrency(user.totalShareValue || 0), sub: `${user.numberOfShares || 0} ${(user.numberOfShares || 0) === 1 ? "share" : "shares"}`, icon: TrendingUp, accent: "text-brand", chip: "bg-brand/15" }]
                     : []),
                   ...(hasSavings
                     ? [{ key: "savings", label: "Savings Balance", value: formatCurrency(savingsBalance), icon: PiggyBank, accent: "text-emerald-600", chip: "bg-emerald-100" }]
@@ -1229,8 +1221,8 @@ export default function UserProfilePage() {
                   <motion.div variants={staggerItem} className="space-y-4 rounded-xl border border-border bg-card p-5 md:col-span-2">
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-100">
-                          <TrendingUp className="h-4 w-4 text-orange-600" />
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand/15">
+                          <TrendingUp className="h-4 w-4 text-brand" />
                         </div>
                         <h2 className="text-base font-semibold">Shares</h2>
                       </div>
@@ -1249,7 +1241,7 @@ export default function UserProfilePage() {
                       </div>
                       <div className="rounded-lg border border-border bg-muted/30 p-4">
                         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Total Share Value</p>
-                        <p className="mt-1 text-xl font-bold tracking-tight text-orange-600">{formatCurrency(user.totalShareValue || 0)}</p>
+                        <p className="mt-1 text-xl font-bold tracking-tight text-brand">{formatCurrency(user.totalShareValue || 0)}</p>
                       </div>
                     </div>
                   </motion.div>

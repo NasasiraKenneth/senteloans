@@ -344,12 +344,7 @@ export default function SaccoLoansPage() {
         key: "third_party_agent_name",
         header: "Client",
         render: (row) => (
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/15">
-              <span className="text-xs font-semibold text-brand">{getInitials(row.third_party_agent_name || "?")}</span>
-            </div>
-            <span className="font-medium text-gray-900">{row.third_party_agent_name || "—"}</span>
-          </div>
+          <span className="font-medium text-foreground">{row.third_party_agent_name || "—"}</span>
         ),
       },
       { key: "loan_product", header: "Product", render: (r) => r.loan_product?.trim() || "—" },

@@ -381,9 +381,9 @@ export default function StatementsPage() {
               <CardDescription>Refine statement scope by assignee, type, dates, and branch before exporting.</CardDescription>
             </div>
             <div className="space-y-2 min-w-[320px]">
-              <div className="relative inline-grid grid-cols-3 rounded-full border border-[#f08c2b]/30 bg-[#f08c2b]/10 p-1 min-w-[320px]">
+              <div className="relative inline-grid grid-cols-3 rounded-full border border-brand/30 bg-brand/10 p-1 min-w-[320px]">
                 <div
-                  className={`absolute top-1 bottom-1 w-[calc(33.333%-0.2rem)] rounded-full bg-[#f08c2b] shadow-sm transition-transform duration-200 ${
+                  className={`absolute top-1 bottom-1 w-[calc(33.333%-0.2rem)] rounded-full bg-brand shadow-sm transition-transform duration-200 ${
                     assignedTo === "staff"
                       ? "translate-x-[calc(200%+0.35rem)]"
                       : assignedTo === "clients"

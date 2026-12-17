@@ -19,6 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { WorkspaceRoleSwitcher } from "@/components/workspace-role-switcher";
+import { ThemeModeToggle } from "@/components/theme-mode-toggle";
 
 const navigation = [
   {
@@ -144,6 +145,8 @@ export function AdminHeaderNav() {
         <div className="hidden md:flex items-center space-x-3.5">
           {/* Workspace Role Switcher for hybrid accounts */}
           <WorkspaceRoleSwitcher />
+
+          <ThemeModeToggle />
 
           {/* Live System Indicator */}
           <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-semibold">

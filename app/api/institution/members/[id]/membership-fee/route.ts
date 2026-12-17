@@ -1155,14 +1155,15 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
     })
 
     if (result && "error" in result) {
+      const errCode = String(result.error || "")
       const status =
-        result.error === "cross_tenant_forbidden" ||
-        result.error === "missing_permission:edit_membership_fee" ||
-        result.error === "branch_inactive" ||
-        result.error === "branch_not_found" ||
-        result.error === "member_inactive"
+        errCode === "cross_tenant_forbidden" ||
+        errCode === "missing_permission:edit_membership_fee" ||
+        errCode === "branch_inactive" ||
+        errCode === "branch_not_found" ||
+        errCode === "member_inactive"
           ? 403
-          : result.error === "member_not_found" || result.error === "transaction_not_found"
+          : errCode === "member_not_found" || errCode === "transaction_not_found"
             ? 404
             : 400
       const body: Record<string, unknown> = { error: result.error }

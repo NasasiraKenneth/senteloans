@@ -75,50 +75,48 @@ async function resolveAccountContextByEmail(
   const authRow = authRes.rows[0]
   if (!authRow) return null
 
-  const [staffRes, memberRes] = await Promise.all([
-    client.query<{
-      id: string
-      full_name: string
-      institution_id: string | null
-      branch_id: string | null
-      institution_name: string | null
-      institution_logo: string | null
-    }>(
-      `SELECT
-         u.id,
-         u.full_name,
-         u.institution_id,
-         u.branch_id,
-         i.name AS institution_name,
-         i.logo AS institution_logo
-       FROM users u
-       LEFT JOIN institutions i ON i.id = u.institution_id
-       WHERE u.auth_id = $1 AND u.status = 'Active'
-       LIMIT 1`,
-      [authRow.id],
-    ),
-    client.query<{
-      id: string
-      full_name: string
-      institution_id: string | null
-      branch_id: string | null
-      institution_name: string | null
-      institution_logo: string | null
-    }>(
-      `SELECT
-         m.id,
-         m.full_name,
-         m.institution_id,
-         m.branch_id,
-         i.name AS institution_name,
-         i.logo AS institution_logo
-       FROM members m
-       LEFT JOIN institutions i ON i.id = m.institution_id
-       WHERE m.auth_id = $1 AND m.status = 'Active'
-       LIMIT 1`,
-      [authRow.id],
-    ),
-  ])
+  const staffRes = await client.query<{
+    id: string
+    full_name: string
+    institution_id: string | null
+    branch_id: string | null
+    institution_name: string | null
+    institution_logo: string | null
+  }>(
+    `SELECT
+       u.id,
+       u.full_name,
+       u.institution_id,
+       u.branch_id,
+       i.name AS institution_name,
+       i.logo AS institution_logo
+     FROM users u
+     LEFT JOIN institutions i ON i.id = u.institution_id
+     WHERE u.auth_id = $1 AND u.status = 'Active'
+     LIMIT 1`,
+    [authRow.id],
+  )
+  const memberRes = await client.query<{
+    id: string
+    full_name: string
+    institution_id: string | null
+    branch_id: string | null
+    institution_name: string | null
+    institution_logo: string | null
+  }>(
+    `SELECT
+       m.id,
+       m.full_name,
+       m.institution_id,
+       m.branch_id,
+       i.name AS institution_name,
+       i.logo AS institution_logo
+     FROM members m
+     LEFT JOIN institutions i ON i.id = m.institution_id
+     WHERE m.auth_id = $1 AND m.status = 'Active'
+     LIMIT 1`,
+    [authRow.id],
+  )
 
   const staff = staffRes.rows[0] || null
   const member = memberRes.rows[0] || null

@@ -1,3 +1,4 @@
+import type { DocumentProps } from "@react-pdf/renderer"
 import { StyleSheet, pdf } from "@react-pdf/renderer"
 
 export const serverPdfStyles = StyleSheet.create({
@@ -33,7 +34,7 @@ export function formatIsoDate(iso: string | null): string {
   return d.toISOString().slice(0, 10)
 }
 
-export async function toServerPdfBuffer(documentNode: React.ReactElement): Promise<Buffer> {
+export async function toServerPdfBuffer(documentNode: React.ReactElement<DocumentProps>): Promise<Buffer> {
   const out = await pdf(documentNode).toBuffer()
   if (Buffer.isBuffer(out)) return out
   if (out instanceof Uint8Array) return Buffer.from(out)

@@ -1,5 +1,15 @@
 /** Shared branch `config` row normalization for institution and client APIs. */
 
+export type BranchConfigThemeMode = "light" | "dark" | "system"
+export type BranchConfigAccentColor = "orange" | "yellow" | "red" | "black" | "blue" | "green"
+
+export type BranchConfigAppearance = {
+  themeMode: BranchConfigThemeMode
+  accentColor: BranchConfigAccentColor
+  compactTables: boolean
+  reducedMotion: boolean
+}
+
 export type BranchConfigModules = {
   loans: boolean
   shares: boolean
@@ -12,6 +22,31 @@ export type NormalizedBranchConfig = {
   modules: BranchConfigModules
   currency: string
   clientTerminology: string
+  appearance: BranchConfigAppearance
+}
+
+const VALID_THEME_MODES = new Set<BranchConfigThemeMode>(["light", "dark", "system"])
+const VALID_ACCENT_COLORS = new Set<BranchConfigAccentColor>([
+  "orange",
+  "yellow",
+  "red",
+  "black",
+  "blue",
+  "green",
+])
+
+export function normalizeThemeMode(value: unknown, fallback: BranchConfigThemeMode = "light"): BranchConfigThemeMode {
+  const s = String(value ?? "").trim().toLowerCase()
+  return VALID_THEME_MODES.has(s as BranchConfigThemeMode) ? (s as BranchConfigThemeMode) : fallback
+}
+
+export function normalizeAccentColor(
+  value: unknown,
+  fallback: BranchConfigAccentColor = "orange",
+): BranchConfigAccentColor {
+  const s = String(value ?? "").trim().toLowerCase()
+  if (s === "amber") return "yellow"
+  return VALID_ACCENT_COLORS.has(s as BranchConfigAccentColor) ? (s as BranchConfigAccentColor) : fallback
 }
 
 const readString = (obj: Record<string, unknown> | null | undefined, ...keys: string[]): string | undefined => {
@@ -90,5 +125,11 @@ export function normalizeBranchConfig(
     },
     currency: readString(row, "currency") || "UGX",
     clientTerminology: clientTerminologyForInstitutionType(institutionType),
+    appearance: {
+      themeMode: normalizeThemeMode(row.theme_mode, "light"),
+      accentColor: normalizeAccentColor(row.accent_color, "orange"),
+      compactTables: toConfigFlag(row.compact_tables, false),
+      reducedMotion: toConfigFlag(row.reduced_motion, false),
+    },
   }
 }

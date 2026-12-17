@@ -22,11 +22,13 @@ export async function GET() {
 
     const token = await encode({
       token: {
+        id: session.user.id || session.user.authUserId,
+        role: session.user.role,
         authUserId: session.user.authUserId,
         type: session.user.type,
-        userId: session.user.userId ?? null,
-        memberId: session.user.memberId ?? session.user.clientId ?? null,
-        clientId: session.user.clientId ?? null,
+        userId: session.user.userId ?? undefined,
+        memberId: session.user.memberId ?? session.user.clientId ?? undefined,
+        clientId: session.user.clientId ?? undefined,
       },
       secret,
       maxAge: 60 * 60,

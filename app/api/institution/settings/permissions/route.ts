@@ -82,9 +82,11 @@ export async function GET(req: Request) {
           editInvoicePolicies ||
           editSharePolicies ||
           editBranchFinancialInfo,
+        editBranchFinancialInfo,
         editInstitutionInfo,
         editBranchInfo,
         editRolePermissions: actorIsAdminRole || editRolePermissionsRaw,
+        isSuperAdmin: role === "super_admin",
       }
     })
 

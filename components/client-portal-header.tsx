@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { NotificationBell } from "@/components/notification-bell"
 import { ChatMessagesButton } from "@/components/chat-messages-button"
 import { WorkspaceRoleSwitcher } from "@/components/workspace-role-switcher"
+import { ThemeModeToggle } from "@/components/theme-mode-toggle"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -107,6 +108,8 @@ export function ClientPortalHeader({
         {/* Right — Actions */}
         <div className="flex shrink-0 items-center gap-1.5">
           <WorkspaceRoleSwitcher />
+
+          <ThemeModeToggle />
 
           {readInstitutionConfigModuleEnabled(institution.config, "chats") ? (
             <ChatMessagesButton

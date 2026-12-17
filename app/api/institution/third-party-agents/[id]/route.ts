@@ -236,7 +236,7 @@ export async function PATCH(
       const previous = existingRes.rows[0]
 
       const agentEditCheck = assertThirdPartyAgentEditableForUpdates(
-        { status: String(previous.status || "") },
+        { status: String(previous.status || "") as "Active" | "Inactive" | "Suspended" },
         updates,
       )
       if (!agentEditCheck.ok) {
@@ -346,7 +346,7 @@ export async function PATCH(
             actor: {
               id: ctx.actorId,
               institution_id: ctx.institutionId,
-              branch_id: ctx.branchId,
+              branch_id: ctx.branchId ?? "",
             },
             agent: ctx.agent,
             updatedFields: ctx.updatedFields,

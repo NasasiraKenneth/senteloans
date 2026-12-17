@@ -162,10 +162,14 @@ export async function assertFinanceReadAccess(
   }
 
   const permissionList = Array.isArray(permissions) ? permissions : [permissions]
-  const allowedResults = await Promise.all(
-    permissionList.map((permission) => hasPermission(client, actor, permission)),
-  )
-  if (!allowedResults.some(Boolean)) {
+  let hasAnyPermission = false
+  for (const permission of permissionList) {
+    if (await hasPermission(client, actor, permission)) {
+      hasAnyPermission = true
+      break
+    }
+  }
+  if (!hasAnyPermission) {
     const permission = permissionList.length === 1 ? permissionList[0] : permissionList.join("|")
     return { ok: false, error: `missing_permission:${permission}` }
   }

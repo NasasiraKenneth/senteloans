@@ -277,8 +277,8 @@ export default function InvestmentsPage() {
       render: (row) => (
         <div className="flex items-center space-x-3">
           <div className="flex-shrink-0">
-            <div className="w-8 h-8 bg-[#f7e6d3] rounded-full flex items-center justify-center">
-              <FileText className="w-4 h-4 text-[#f08c2b]" />
+            <div className="w-8 h-8 bg-brand/15 rounded-full flex items-center justify-center">
+              <FileText className="w-4 h-4 text-brand" />
             </div>
           </div>
           <div className="font-medium">{row.investment_number}</div>
@@ -289,12 +289,7 @@ export default function InvestmentsPage() {
       key: "provider_name",
       header: "Provider Name",
       render: (row) => (
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-linear-to-br from-primary/80 to-primary rounded-full flex items-center justify-center">
-            <span className="text-white text-xs font-semibold">{getInitials(row.provider_name || "")}</span>
-          </div>
-          <div className="font-medium text-gray-900">{row.provider_name || "—"}</div>
-        </div>
+        <div className="font-medium text-foreground">{row.provider_name || "—"}</div>
       ),
     },
     { key: "product_name", header: "Product", render: (row) => row.product_name || "—" },
@@ -324,14 +319,9 @@ export default function InvestmentsPage() {
       header: "Created By",
       render: (row) =>
         row.created_by_name ? (
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-linear-to-br from-black/80 to-black/50 rounded-full flex items-center justify-center">
-              <span className="text-[#f08c2b] text-xs font-semibold">{getInitials(row.created_by_name)}</span>
-            </div>
-            <div className="text-sm text-gray-700">{row.created_by_name}</div>
-          </div>
+          <div className="text-sm text-foreground/80">{row.created_by_name}</div>
         ) : (
-          <span className="flex text-sm text-gray-700 justify-center">-</span>
+          <span className="flex text-sm text-muted-foreground justify-center">-</span>
         ),
     },
     {

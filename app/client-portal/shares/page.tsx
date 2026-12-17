@@ -566,7 +566,7 @@ export default function ClientSharesPage() {
           {/* Target Milestone Progress circle widget */}
           <Card className="border-border/80 shadow-sm bg-card overflow-hidden">
             <CardHeader className="border-b border-border/60 bg-muted/20 pb-3 flex flex-row items-center gap-2">
-              <Target className="h-4.5 w-4.5 text-[#f08c2b]" />
+              <Target className="h-4.5 w-4.5 text-brand" />
               <CardTitle className="text-sm font-semibold">Minimum Share Target</CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-4">
@@ -583,7 +583,7 @@ export default function ClientSharesPage() {
                       cy="40"
                     />
                     <circle
-                      className="text-[#f08c2b]"
+                      className="text-brand"
                       strokeWidth={strokeWidth}
                       strokeDasharray={circumference}
                       strokeDashoffset={strokeDashoffset}
@@ -615,7 +615,7 @@ export default function ClientSharesPage() {
           {/* SACCO Membership & Voting Rights Status widget */}
           <Card className="border-border/80 shadow-sm bg-card overflow-hidden">
             <CardHeader className="border-b border-border/60 bg-muted/20 pb-3 flex flex-row items-center gap-2">
-              <UserCheck className="h-4.5 w-4.5 text-[#f08c2b]" />
+              <UserCheck className="h-4.5 w-4.5 text-brand" />
               <CardTitle className="text-sm font-semibold">Voting standing</CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-3">
@@ -628,8 +628,8 @@ export default function ClientSharesPage() {
               <p className="text-xs text-muted-foreground leading-relaxed">
                 SACCO bylaws require members to hold a minimum of **{cooperativeMetrics.votingThreshold} units** to participate in General Assembly resolutions and board elections.
               </p>
-              <div className="flex items-start gap-2 bg-[#f08c2b]/5 border border-[#f08c2b]/15 p-2.5 rounded-lg text-[10.5px] leading-relaxed text-muted-foreground mt-2">
-                <Info className="h-4 w-4 text-[#f08c2b] shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 bg-brand/5 border border-brand/15 p-2.5 rounded-lg text-[10.5px] leading-relaxed text-muted-foreground mt-2">
+                <Info className="h-4 w-4 text-brand shrink-0 mt-0.5" />
                 <span>
                   Minimum requirement met: **{isVotingEligible ? "Yes" : "No"}** ({(totals.units || 0).toLocaleString()}/{cooperativeMetrics.votingThreshold} units). {isVotingEligible ? "Your membership capital standing is fully compliant." : "Purchase additional shares to activate voting rights."}
                 </span>
@@ -644,7 +644,7 @@ export default function ClientSharesPage() {
           <Card className="border-border/80 shadow-sm overflow-hidden">
             <CardHeader className="pb-4 border-b border-border/40 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-[#f08c2b]" />
+                <TrendingUp className="h-4 w-4 text-brand" />
                 Share Capital Timeline
               </CardTitle>
               <div className="flex flex-wrap gap-1 bg-muted/40 p-1 rounded-lg border border-border/40">
@@ -656,7 +656,7 @@ export default function ClientSharesPage() {
                     className={cn(
                       "px-2 py-1 text-[10px] font-bold rounded transition-colors uppercase tracking-wider outline-none",
                       selectedPeriod === period
-                        ? "bg-[#f08c2b] text-white shadow-sm"
+                        ? "bg-brand text-brand-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -684,8 +684,8 @@ export default function ClientSharesPage() {
                     />
                     <ChartTooltip content={<CustomChartTooltip />} />
                     <Legend iconType="circle" wrapperStyle={{ paddingTop: 10 }} />
-                    <Line type="monotone" dataKey="units" name="units" stroke="#d97706" strokeWidth={2} dot={false} activeDot={{ r: 5 }} />
-                    <Line type="monotone" dataKey="value" name="value" stroke="#f08c2b" strokeWidth={3} dot={false} activeDot={{ r: 6, stroke: "#18181b", strokeWidth: 2 }} />
+                    <Line type="monotone" dataKey="units" name="units" stroke="var(--ui-p-700)" strokeWidth={2} dot={false} activeDot={{ r: 5 }} />
+                    <Line type="monotone" dataKey="value" name="value" stroke="var(--ui-p-600)" strokeWidth={3} dot={false} activeDot={{ r: 6, stroke: "#18181b", strokeWidth: 2 }} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

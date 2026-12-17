@@ -381,7 +381,7 @@ export default function ClientLoanDetailPage({ params }: { params: Promise<{ id:
               className={cn(
                 "text-xs font-mono font-semibold",
                 isNextPayment
-                  ? "text-[#f08c2b]"
+                  ? "text-brand"
                   : row.amountDue > 0
                   ? "text-foreground"
                   : "text-muted-foreground"
@@ -588,9 +588,9 @@ export default function ClientLoanDetailPage({ params }: { params: Promise<{ id:
             <span className="text-muted-foreground uppercase tracking-wider text-[10px]">
               Loan Repayment & Settlement Progress
             </span>
-            <span className="font-mono text-[#f08c2b]">{Math.round(repaymentProgress)}% Settled</span>
+            <span className="font-mono text-brand">{Math.round(repaymentProgress)}% Settled</span>
           </div>
-          <Progress value={repaymentProgress} className="h-2 bg-muted" indicatorClassName="bg-[#f08c2b]" />
+          <Progress value={repaymentProgress} className="h-2 bg-muted" indicatorClassName="bg-brand" />
         </CardContent>
       </Card>
 
@@ -599,7 +599,7 @@ export default function ClientLoanDetailPage({ params }: { params: Promise<{ id:
         {/* Loan Information Card */}
         <Card className="border-border/80 shadow-sm bg-card overflow-hidden">
           <CardHeader className="border-b border-border/60 bg-muted/20 pb-3 flex flex-row items-center gap-2">
-            <CreditCard className="h-4.5 w-4.5 text-[#f08c2b]" />
+            <CreditCard className="h-4.5 w-4.5 text-brand" />
             <CardTitle className="text-sm font-semibold">Loan Information</CardTitle>
           </CardHeader>
           <CardContent className="p-4 space-y-3 text-xs">
@@ -633,7 +633,7 @@ export default function ClientLoanDetailPage({ params }: { params: Promise<{ id:
         {/* Member & Sacco Details Card */}
         <Card className="border-border/80 shadow-sm bg-card overflow-hidden">
           <CardHeader className="border-b border-border/60 bg-muted/20 pb-3 flex flex-row items-center gap-2">
-            <User className="h-4.5 w-4.5 text-[#f08c2b]" />
+            <User className="h-4.5 w-4.5 text-brand" />
             <CardTitle className="text-sm font-semibold">Member & Facility Details</CardTitle>
           </CardHeader>
           <CardContent className="p-4 space-y-3 text-xs">
@@ -681,7 +681,7 @@ export default function ClientLoanDetailPage({ params }: { params: Promise<{ id:
             </div>
             <div className="flex justify-between py-1">
               <span className="text-muted-foreground">Remaining Principal</span>
-              <span className="font-mono font-semibold text-[#f08c2b]">
+              <span className="font-mono font-semibold text-brand">
                 {showBalance ? formatMoney(loan.outstandingBalance) : "••••••"}
               </span>
             </div>

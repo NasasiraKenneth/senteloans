@@ -357,8 +357,8 @@ function ClientInvoicesContent() {
       render: (row: ClientInvoice) => (
         <div className="flex items-center space-x-3">
           <div className="flex-shrink-0">
-            <div className="w-8 h-8 bg-[#f7e6d3] dark:bg-[#f08c2b]/15 rounded-full flex items-center justify-center">
-              <FileText className="w-4 h-4 text-[#f08c2b]" />
+            <div className="w-8 h-8 bg-brand/15 dark:bg-brand/15 rounded-full flex items-center justify-center">
+              <FileText className="w-4 h-4 text-brand" />
             </div>
           </div>
           <div className="font-semibold text-xs font-mono">{row.invoiceNumber}</div>
@@ -369,13 +369,8 @@ function ClientInvoicesContent() {
       key: "clientName",
       header: "Assigned To",
       render: (row: ClientInvoice) => (
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 bg-linear-to-br from-[#f08c2b] to-[#d97b1e] rounded-full flex items-center justify-center text-white text-[11px] font-bold shrink-0 shadow-xs">
-            {clientInitials(row.clientName || currentClient?.fullName || "")}
-          </div>
-          <div className="font-medium text-xs truncate max-w-[130px]">
-            {row.clientName || currentClient?.fullName || "—"}
-          </div>
+        <div className="font-medium text-xs truncate max-w-[160px]">
+          {row.clientName || currentClient?.fullName || "—"}
         </div>
       ),
     },
@@ -427,14 +422,7 @@ function ClientInvoicesContent() {
       header: "Created By",
       render: (row: ClientInvoice) =>
         row.staffName ? (
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 bg-muted rounded-full flex items-center justify-center border border-border">
-              <span className="text-[#f08c2b] text-[10px] font-bold">
-                {clientInitials(row.staffName)}
-              </span>
-            </div>
-            <span className="text-xs text-muted-foreground">{row.staffName}</span>
-          </div>
+          <span className="text-xs text-muted-foreground">{row.staffName}</span>
         ) : (
           <span className="text-xs text-muted-foreground/60">—</span>
         ),
@@ -663,7 +651,7 @@ function ClientInvoicesContent() {
           {/* Pending Dues Checklist */}
           <Card className="border-border/80 shadow-xs bg-card overflow-hidden">
             <CardHeader className="border-b border-border/60 bg-muted/20 pb-3 flex flex-row items-center gap-2">
-              <CheckSquare className="h-4.5 w-4.5 text-[#f08c2b]" />
+              <CheckSquare className="h-4.5 w-4.5 text-brand" />
               <CardTitle className="text-sm font-semibold">Unpaid Sacco Dues</CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-3">
@@ -671,7 +659,7 @@ function ClientInvoicesContent() {
                 <div className="space-y-3">
                   {pendingInvoices.map((inv) => (
                     <div key={inv.id} className="flex items-start gap-2.5 text-xs">
-                      <Square className="h-4 w-4 text-[#f08c2b] shrink-0 mt-0.5 opacity-60" />
+                      <Square className="h-4 w-4 text-brand shrink-0 mt-0.5 opacity-60" />
                       <div className="space-y-0.5">
                         <p className="font-bold text-foreground">{inv.invoiceNumber}</p>
                         <p className="text-[10px] text-muted-foreground">
@@ -695,13 +683,13 @@ function ClientInvoicesContent() {
           {/* Sacco Mobile Money & Bank Payments Guide */}
           <Card className="border-border/80 shadow-xs bg-card overflow-hidden">
             <CardHeader className="border-b border-border/60 bg-muted/20 pb-3 flex flex-row items-center gap-2">
-              <QrCode className="h-4.5 w-4.5 text-[#f08c2b]" />
+              <QrCode className="h-4.5 w-4.5 text-brand" />
               <CardTitle className="text-sm font-semibold">Sacco Settlement Guide</CardTitle>
             </CardHeader>
             <CardContent className="p-4 flex flex-col gap-4">
               <div className="max-h-[300px] overflow-y-auto space-y-4 pr-1.5 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent pb-1">
                 <div className="space-y-2">
-                  <span className="text-[9px] uppercase font-bold tracking-widest text-[#f08c2b] block">Option 1: Mobile Money</span>
+                  <span className="text-[9px] uppercase font-bold tracking-widest text-brand block">Option 1: Mobile Money</span>
                   <div className="bg-muted/30 border border-border/40 p-2.5 rounded-lg space-y-1.5 text-[11px] text-muted-foreground leading-relaxed">
                     <p>Dial <strong>*165*4#</strong> (MTN) or <strong>*185*4#</strong> (Airtel).</p>
                     <p>Enter Sacco Merchant Code: <strong>612055</strong></p>
@@ -731,8 +719,8 @@ function ClientInvoicesContent() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-2 bg-[#f08c2b]/5 border border-[#f08c2b]/15 p-2.5 rounded-lg text-[10.5px] leading-relaxed text-muted-foreground">
-                <Info className="h-4 w-4 text-[#f08c2b] shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 bg-brand/5 border border-brand/15 p-2.5 rounded-lg text-[10.5px] leading-relaxed text-muted-foreground">
+                <Info className="h-4 w-4 text-brand shrink-0 mt-0.5" />
                 <span>
                   Please upload deposit slips to <strong>payments@senteloans.com</strong> or bring physical slips to our Kampala HQ office for verification.
                 </span>

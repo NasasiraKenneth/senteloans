@@ -1,7 +1,7 @@
 'use client'
 
 import React, {useEffect, useMemo, useState} from 'react'
-import TablePagination from '@mui/material/TablePagination'
+import Popover from '@mui/material/Popover'
 import {motion, AnimatePresence} from 'framer-motion'
 import {Filter} from "@/types";
 import {FilterField} from "@/components/datatables/TableFilter";
@@ -10,7 +10,7 @@ import TableFilters from "@/components/datatables/TableFilters";
 import {convertDate} from "@/app/lib/utils";
 import { RiFileExcel2Line } from "react-icons/ri"
 import { BsFileEarmarkPdf, BsFiletypePdf } from "react-icons/bs"
-import { Loader2 } from "lucide-react"
+import { ChevronDown, ChevronLeft, ChevronRight, Loader2, Check } from "lucide-react"
 import TooltipButton from "@/components/newUI/tooltip_button";
 
 export interface DataTableColumn<Row> {
@@ -87,6 +87,7 @@ export default function DataTable<Row>({
 
     const [internalExpanded, setInternalExpanded] = useState<Set<string | number>>(new Set())
     const [queryParameters, setQueryParameters] = useState<object>({});
+    const [rowsMenuAnchor, setRowsMenuAnchor] = useState<HTMLElement | null>(null)
     const hasDetail = Boolean(renderDetail)
     const getId = (row: Row, i: number) => getRowId ? getRowId(row, i) : ((row as any)?.id ?? i)
 
@@ -170,7 +171,7 @@ export default function DataTable<Row>({
     }
 
     const headerCells = useMemo(() => (
-        <tr className="border-b border-gray-200 dark:border-zinc-800">
+        <tr className="border-b border-border">
             {hasDetail && (
                 <th className="px-4 py-3.5 text-left text-xs font-semibold text-gray-500 dark:text-zinc-400 uppercase tracking-wider w-8"></th>
             )}
@@ -297,7 +298,7 @@ export default function DataTable<Row>({
                     {headerCells}
                     </thead>
 
-                    <tbody className="bg-white dark:bg-zinc-950 divide-y divide-gray-100 dark:divide-zinc-800/80">
+                    <tbody className="bg-white dark:bg-zinc-950 divide-y divide-border">
                     {loading ? (
                         <tr>
                             <td colSpan={(columns.length + (hasDetail ? 1 : 0))}
@@ -404,93 +405,119 @@ export default function DataTable<Row>({
                     </tbody>
                 </table>
             </div>
-            {pagination && (
-                <div className="border-t border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-gray-700 dark:text-zinc-300 min-w-[700px]">
-                    <TablePagination
-                        component="div"
-                        count={pagination.total}
-                        page={pagination.page}
-                        onPageChange={pagination.onPageChange}
-                        rowsPerPage={pagination.rowsPerPage}
-                        onRowsPerPageChange={pagination.onRowsPerPageChange}
-                        rowsPerPageOptions={pagination.rowsPerPageOptions ?? [5, 10, 25]}
-                        SelectProps={{
-                            MenuProps: {
-                                PaperProps: {
-                                    sx: {
-                                        backgroundColor: 'var(--color-card, #18181b)',
-                                        color: 'var(--color-foreground, #f4f4f5)',
-                                        border: '1px solid var(--color-border, rgba(255, 255, 255, 0.1))',
-                                        boxShadow: '0 12px 36px rgba(0,0,0,0.45)',
-                                        borderRadius: '12px',
-                                        mt: 0.5,
-                                        '& .MuiMenuItem-root': {
-                                            fontSize: '0.8125rem',
-                                            color: 'inherit',
-                                            padding: '8px 16px',
-                                            borderRadius: '6px',
-                                            margin: '2px 4px',
-                                            transition: 'background-color 0.15s ease',
-                                            '&:hover': {
-                                                backgroundColor: 'rgba(var(--ui-p-rgb, 240, 140, 43), 0.12)',
-                                            },
-                                            '&.Mui-selected': {
-                                                backgroundColor: 'rgba(var(--ui-p-rgb, 240, 140, 43), 0.2)',
-                                                color: 'var(--color-brand, #f08c2b)',
-                                                fontWeight: 600,
-                                                '&:hover': {
-                                                    backgroundColor: 'rgba(var(--ui-p-rgb, 240, 140, 43), 0.28)',
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }}
-                        sx={{
-                            color: 'inherit',
-                            '.MuiTablePagination-toolbar': {
-                                minHeight: '52px',
-                                paddingLeft: '16px',
-                                paddingRight: '16px',
-                            },
-                            '.MuiTablePagination-selectLabel, .MuiTablePagination-displayedRows': {
-                                fontSize: '0.8125rem',
-                                fontWeight: 500,
-                                opacity: 0.85,
-                            },
-                            '.MuiTablePagination-select': {
-                                fontSize: '0.8125rem',
-                                fontWeight: 600,
-                                paddingLeft: '8px',
-                                paddingRight: '24px !important',
-                                color: 'inherit'
-                            },
-                            '.MuiTablePagination-selectIcon': {
-                                color: 'inherit',
-                                opacity: 0.65,
-                            },
-                            '.MuiTablePagination-actions': {
-                                marginLeft: '16px',
-                            },
-                            '.MuiTablePagination-actions button': {
-                                color: 'inherit',
-                                padding: '6px',
-                                borderRadius: '8px',
-                                transition: 'all 0.15s ease',
-                                '&:disabled': {
-                                    opacity: 0.3,
-                                },
-                                '&:not(:disabled):hover': {
-                                    color: 'var(--color-brand, #f08c2b)',
-                                    backgroundColor: 'rgba(var(--ui-p-rgb, 240, 140, 43), 0.12)',
-                                }
-                            }
-                        }}
-                        className={pagination.className}
-                    />
-                </div>
-            )}
+            {pagination && (() => {
+                const options = pagination.rowsPerPageOptions ?? [5, 10, 25]
+                const total = Math.max(0, pagination.total)
+                const from = total === 0 ? 0 : pagination.page * pagination.rowsPerPage + 1
+                const to = total === 0 ? 0 : Math.min(total, (pagination.page + 1) * pagination.rowsPerPage)
+                const isFirstPage = pagination.page <= 0
+                const isLastPage = (pagination.page + 1) * pagination.rowsPerPage >= total
+                const menuOpen = Boolean(rowsMenuAnchor)
+
+                return (
+                    <div className={`border-t border-border bg-white dark:bg-zinc-950 text-gray-700 dark:text-zinc-300 rounded-b-xl ${pagination.className ?? ''}`}>
+                        <div className="flex items-center justify-end gap-5 px-4 min-h-[52px] text-[13px]">
+                            <div className="flex items-center gap-2">
+                                <span className="font-medium text-muted-foreground select-none">
+                                    Rows per page:
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={(e) => setRowsMenuAnchor(menuOpen ? null : e.currentTarget)}
+                                    aria-haspopup="listbox"
+                                    aria-expanded={menuOpen}
+                                    aria-label="Rows per page"
+                                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[13px] font-semibold text-foreground bg-background transition-colors cursor-pointer ${
+                                        menuOpen
+                                            ? "border-brand ring-1 ring-brand/40"
+                                            : "border-border hover:border-brand/60"
+                                    }`}
+                                >
+                                    <span className="tabular-nums leading-none">{pagination.rowsPerPage}</span>
+                                    <ChevronDown
+                                        className={`h-3.5 w-3.5 text-muted-foreground transition-transform duration-150 ${
+                                            menuOpen ? "rotate-180 text-brand" : ""
+                                        }`}
+                                    />
+                                </button>
+                                <Popover
+                                    open={menuOpen}
+                                    anchorEl={rowsMenuAnchor}
+                                    onClose={() => setRowsMenuAnchor(null)}
+                                    anchorOrigin={{ vertical: "top", horizontal: "left" }}
+                                    transformOrigin={{ vertical: "bottom", horizontal: "left" }}
+                                    PaperProps={{
+                                        sx: {
+                                            minWidth: Math.max(rowsMenuAnchor?.offsetWidth || 72, 84),
+                                            borderRadius: "10px",
+                                            backgroundColor: "var(--color-card, #ffffff)",
+                                            color: "var(--color-foreground, #1a1a1a)",
+                                            border: "1px solid var(--color-border, #e5e7eb)",
+                                            boxShadow: "0 12px 32px rgba(0,0,0,0.22)",
+                                            mb: 0.75,
+                                        },
+                                    }}
+                                >
+                                    <div className="p-1.5 space-y-0.5" role="listbox" aria-label="Rows per page options">
+                                        {options.map((opt) => {
+                                            const selected = opt === pagination.rowsPerPage
+                                            return (
+                                                <button
+                                                    key={opt}
+                                                    type="button"
+                                                    role="option"
+                                                    aria-selected={selected}
+                                                    onClick={() => {
+                                                        setRowsMenuAnchor(null)
+                                                        if (opt !== pagination.rowsPerPage) {
+                                                            pagination.onRowsPerPageChange({
+                                                                target: { value: String(opt) },
+                                                            } as React.ChangeEvent<HTMLInputElement>)
+                                                        }
+                                                    }}
+                                                    className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors cursor-pointer ${
+                                                        selected
+                                                            ? "bg-brand/15 text-brand font-semibold"
+                                                            : "text-foreground hover:bg-brand/10"
+                                                    }`}
+                                                >
+                                                    <span className="tabular-nums">{opt}</span>
+                                                    {selected && <Check className="h-3.5 w-3.5 text-brand shrink-0" />}
+                                                </button>
+                                            )
+                                        })}
+                                    </div>
+                                </Popover>
+                            </div>
+
+                            <span className="font-medium text-muted-foreground tabular-nums select-none">
+                                {from}–{to} of {total}
+                            </span>
+
+                            <div className="flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    disabled={isFirstPage}
+                                    onClick={(e) => pagination.onPageChange(e, Math.max(0, pagination.page - 1))}
+                                    aria-label="Go to previous page"
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground transition-colors cursor-pointer hover:bg-brand/10 hover:text-brand disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-foreground"
+                                >
+                                    <ChevronLeft className="h-4 w-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={isLastPage}
+                                    onClick={(e) => pagination.onPageChange(e, pagination.page + 1)}
+                                    aria-label="Go to next page"
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground transition-colors cursor-pointer hover:bg-brand/10 hover:text-brand disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-foreground"
+                                >
+                                    <ChevronRight className="h-4 w-4" />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )
+            })()}
         </div>
     )
 }

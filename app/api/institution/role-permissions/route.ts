@@ -198,10 +198,13 @@ export async function PUT(req: Request) {
 
       let finalIds = [...permissionIds]
       if (targetRole.name === "Admin" && !isSuperAdminActor) {
-        const erpRes = await client.query(`SELECT id FROM permissions WHERE name = 'edit_role_permissions' LIMIT 1`)
-        const erpId = erpRes.rows[0]?.id as string | undefined
-        if (erpId && !finalIds.includes(erpId)) {
-          finalIds.push(erpId)
+        const lockedRes = await client.query<{ id: string }>(
+          `SELECT id FROM permissions WHERE name IN ('edit_role_permissions', 'nav_settings')`,
+        )
+        for (const row of lockedRes.rows) {
+          if (row.id && !finalIds.includes(row.id)) {
+            finalIds.push(row.id)
+          }
         }
       }
 
@@ -231,7 +234,7 @@ export async function PUT(req: Request) {
     if (!result) {
       return NextResponse.json({ error: "no_app_user_profile" }, { status: 403 })
     }
-    if ("error" in result) {
+    if ("error" in result && typeof result.error === "string") {
       const map: Record<string, number> = {
         forbidden: 403,
         no_branch: 400,

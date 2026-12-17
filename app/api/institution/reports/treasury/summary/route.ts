@@ -174,7 +174,7 @@ export async function GET(req: Request) {
       }
     })
 
-    if (payload && "error" in payload) {
+    if (payload && "error" in payload && typeof payload.error === "string") {
       const statusCode =
         payload.error === "actor_branch_missing"
           ? 400

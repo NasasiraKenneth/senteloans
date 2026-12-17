@@ -90,7 +90,7 @@ type CalendarEvent = {
   installmentNumber?: number
 }
 
-const PIE_COLORS = ["#f08c2b", "#3b82f6", "#10b981", "#8b5cf6", "#ec4899", "#6366f1"]
+const PIE_COLORS = ["var(--ui-p-600)", "#3b82f6", "#10b981", "#8b5cf6", "#ec4899", "#6366f1"]
 
 function formatTxDate(dateStr?: string | null): string {
   if (!dateStr) return "—"
@@ -372,15 +372,10 @@ export default function ClientLoansPage() {
         key: "applicationId",
         header: "Application ID",
         render: (row) => (
-          <div className="flex items-center gap-2.5">
-            <div className="h-7 w-7 rounded-full bg-[#f08c2b]/15 text-[#f08c2b] flex items-center justify-center font-bold text-[10px] shrink-0 border border-[#f08c2b]/25">
-              {getInitials(row.memberName || currentClient?.fullName)}
-            </div>
-            <div>
-              <div className="font-semibold text-xs font-mono">{row.applicationId}</div>
-              <div className="text-[11px] text-muted-foreground">
-                {row.memberName || currentClient?.fullName || "Member"}
-              </div>
+          <div>
+            <div className="font-semibold text-xs font-mono">{row.applicationId}</div>
+            <div className="text-[11px] text-muted-foreground">
+              {row.memberName || currentClient?.fullName || "Member"}
             </div>
           </div>
         ),
@@ -416,7 +411,7 @@ export default function ClientLoansPage() {
         key: "outstandingBalance",
         header: "Outstanding Balance",
         render: (row) => (
-          <div className="font-semibold text-xs font-mono text-[#f08c2b]">
+          <div className="font-semibold text-xs font-mono text-brand">
             {showBalance ? formatMoney(Number(row.outstandingBalance || 0)) : "••••••"}
           </div>
         ),
@@ -472,7 +467,7 @@ export default function ClientLoansPage() {
               variant="ghost"
               onClick={() => router.push(`/client-portal/loans/${row.id}`)}
               title="View Loan Details"
-              className="h-8 w-8 text-[#f08c2b] hover:bg-[#f08c2b]/10 hover:text-[#d97b1e] rounded-lg transition-colors cursor-pointer"
+              className="h-8 w-8 text-brand hover:bg-brand/10 hover:text-brand-700 rounded-lg transition-colors cursor-pointer"
             >
               <Eye className="h-4 w-4" />
             </Button>
@@ -624,13 +619,13 @@ export default function ClientLoansPage() {
               onClick={() => setShowCalculator(true)}
               className="gap-2 font-semibold shadow-sm text-xs border-border/80 hover:bg-black/50 cursor-pointer"
             >
-              <Calculator className="h-4 w-4 text-[#f08c2b]" />
+              <Calculator className="h-4 w-4 text-brand" />
               Loan Calculator
             </Button>
             <Link href="/client-portal/apply-loan">
               <Button
                 size="sm"
-                className="gap-2 bg-[#f08c2b] text-white hover:bg-[#d97b1e] font-semibold shadow-sm transition-all text-xs cursor-pointer"
+                className="gap-2 bg-brand text-brand-foreground hover:bg-brand-700 font-semibold shadow-sm transition-all text-xs cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 Apply for Loan
@@ -707,9 +702,9 @@ export default function ClientLoansPage() {
         <Card className="border-border/80 shadow-sm bg-card overflow-hidden lg:col-span-2 flex flex-col h-full">
           <CardHeader className="border-b border-border/60 bg-muted/20 pb-3 flex flex-row items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
-              <Calendar className="h-4.5 w-4.5 text-[#f08c2b]" />
+              <Calendar className="h-4.5 w-4.5 text-brand" />
               <CardTitle className="text-sm font-semibold">Repayment & Status Tracker</CardTitle>
-              {isLoadingCalendar && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#f08c2b]" />}
+              {isLoadingCalendar && <Loader2 className="h-3.5 w-3.5 animate-spin text-brand" />}
             </div>
             <div className="flex items-center gap-1.5">
               <Button
@@ -758,9 +753,9 @@ export default function ClientLoansPage() {
                       className={cn(
                         "h-16 sm:h-18 md:h-20 w-full flex flex-col items-center justify-between p-2 sm:p-2.5 rounded-xl border border-border/45 relative transition-all duration-200",
                         isSelected
-                          ? "border-[#f08c2b] bg-[#f08c2b]/15 text-[#f08c2b] font-bold shadow-sm ring-2 ring-[#f08c2b]/40"
+                          ? "border-brand bg-brand/15 text-brand font-bold shadow-sm ring-2 ring-brand/40"
                           : "hover:bg-muted/40 hover:border-border text-foreground",
-                        isToday && !isSelected && "border-[#f08c2b]/50 font-bold bg-[#f08c2b]/5"
+                        isToday && !isSelected && "border-brand/50 font-bold bg-brand/5"
                       )}
                     >
                       <span className="text-xs sm:text-sm md:text-base font-bold font-mono leading-none">{day.getDate()}</span>
@@ -796,7 +791,7 @@ export default function ClientLoansPage() {
             {/* Bottom: Schedule Details for Selected Date */}
             <div className="border-t border-border/60 pt-3.5 flex-1 flex flex-col min-h-0">
               <div className="flex items-center justify-between mb-2.5 shrink-0">
-                <span className="text-xs uppercase font-bold tracking-widest text-[#f08c2b]">
+                <span className="text-xs uppercase font-bold tracking-widest text-brand">
                   Schedule Details (
                   {selectedDate.toLocaleDateString("en-US", {
                     month: "short",
@@ -874,7 +869,7 @@ export default function ClientLoansPage() {
           {/* Repayment Chart */}
           <Card className="border-border/80 shadow-sm bg-card overflow-hidden">
             <CardHeader className="border-b border-border/60 bg-muted/20 pb-3 flex flex-row items-center gap-2">
-              <Activity className="h-4.5 w-4.5 text-[#f08c2b]" />
+              <Activity className="h-4.5 w-4.5 text-brand" />
               <CardTitle className="text-sm font-semibold">Credit Portfolio Mix</CardTitle>
             </CardHeader>
             <CardContent className="p-4 flex flex-col items-center justify-center">
@@ -920,7 +915,7 @@ export default function ClientLoansPage() {
           {/* Sacco Policy */}
           <Card className="border-border/80 shadow-sm bg-card overflow-hidden">
             <CardHeader className="border-b border-border/60 bg-muted/20 pb-3 flex flex-row items-center gap-2">
-              <Info className="h-4.5 w-4.5 text-[#f08c2b]" />
+              <Info className="h-4.5 w-4.5 text-brand" />
               <CardTitle className="text-sm font-semibold">Sacco Lending Limits</CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-3.5 text-xs text-muted-foreground leading-relaxed">
@@ -936,8 +931,8 @@ export default function ClientLoansPage() {
                   Loans exceeding your personal savings balance require <strong>at least 2 verified Sacco members</strong> to sign as guarantors.
                 </p>
               </div>
-              <div className="flex items-start gap-2 bg-[#f08c2b]/5 border border-[#f08c2b]/15 p-2.5 rounded-lg text-[10px] text-muted-foreground leading-relaxed">
-                <Info className="h-4 w-4 text-[#f08c2b] shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 bg-brand/5 border border-brand/15 p-2.5 rounded-lg text-[10px] text-muted-foreground leading-relaxed">
+                <Info className="h-4 w-4 text-brand shrink-0 mt-0.5" />
                 <span>
                   Approval takes <strong>24 to 48 working hours</strong> depending on guarantor signing and credit appraisal.
                 </span>

@@ -64,6 +64,8 @@ export type NotificationType =
   | 'investment_created'
   | 'investment_development_started'
   | 'investment_cashflow_recorded'
+  | 'investment_report_posted'
+  | 'investment_status_changed'
   // Expense events
   | 'expense_created'
   | 'expense_updated'
@@ -605,6 +607,40 @@ export const NotificationTemplates = {
     return {
       title: 'Investment Cashflow Recorded',
       message: `A ${category} ${type} of ${formatCurrency(amount, currency)} was recorded on ${investmentName}${suffix}; closing value ${formatCurrency(closingValue, currency)}.`,
+      actionUrl: `/investments/${investmentId}`,
+    }
+  },
+
+  investmentReportPostedForStaff: (
+    investmentName: string,
+    reportPeriod: string,
+    closingValue: number,
+    investmentId: string,
+    reportNumber?: string | null,
+    investmentNumber?: string | null,
+    currency?: string,
+  ) => {
+    const suffix = investmentNumber ? ` (${investmentNumber})` : ''
+    const ref = reportNumber ? ` [${reportNumber}]` : ''
+    return {
+      title: 'Investment Report Posted',
+      message: `Report${ref} for ${investmentName}${suffix} (${reportPeriod}) has been posted with a closing value of ${formatCurrency(closingValue, currency)}.`,
+      actionUrl: `/investments/${investmentId}`,
+    }
+  },
+
+  investmentStatusChangedForStaff: (
+    investmentName: string,
+    previousStatus: string,
+    nextStatus: string,
+    investmentId: string,
+    investmentNumber?: string | null,
+  ) => {
+    const suffix = investmentNumber ? ` (${investmentNumber})` : ''
+    const fmt = (s: string) => s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+    return {
+      title: 'Investment Status Updated',
+      message: `${investmentName}${suffix} status changed from ${fmt(previousStatus)} to ${fmt(nextStatus)}.`,
       actionUrl: `/investments/${investmentId}`,
     }
   },

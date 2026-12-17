@@ -53,9 +53,9 @@ export type LoanReportBreakdown = {
 
 const BRAND = {
   black: "#0f0f12",
-  orange: "#f08c2b",
+  orange: "var(--ui-p-600)",
   orangeLight: "#fdba74",
-  orangeDark: "#c2410c",
+  orangeDark: "var(--ui-p-700)",
   slate: "#52525b",
   muted: "#a1a1aa",
 }
@@ -66,7 +66,7 @@ const STATUS_COLORS: Record<string, string> = {
   Reviewed: "#d4d4d8",
   Approved: BRAND.orange,
   "Partially Disbursed": BRAND.orangeDark,
-  "Fully Disbursed": "#ea580c",
+  "Fully Disbursed": "var(--ui-p-700)",
   Active: BRAND.orange,
   Closed: BRAND.black,
   Defaulted: "#dc2626",
@@ -169,9 +169,9 @@ function StatusPieTooltip({ active, payload, total }: PieTooltipProps) {
   return (
     <div className="rounded-xl border border-white/10 bg-[#0f0f12] px-3 py-2.5 shadow-xl">
       <p className="text-xs font-semibold text-white">{row?.fullName}</p>
-      <p className="mt-1 text-lg font-bold tabular-nums text-[#f08c2b]">{count.toLocaleString()}</p>
+      <p className="mt-1 text-lg font-bold tabular-nums text-brand">{count.toLocaleString()}</p>
       <div className="mt-2 h-1.5 w-28 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full bg-[#f08c2b]" style={{ width: `${Math.min(pct, 100)}%` }} />
+        <div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(pct, 100)}%` }} />
       </div>
       <p className="mt-1 text-[10px] text-white/60">{pct}% of portfolio</p>
     </div>
@@ -294,18 +294,18 @@ export default function LoanReportAnalytics({
             whileHover={{ y: -3 }}
           >
             <Card
-              className={`relative overflow-hidden border-border/80 bg-card transition-all duration-300 hover:border-[#f08c2b]/40 hover:shadow-lg ${
-                kpi.accent ? "ring-1 ring-[#f08c2b]/20" : ""
+              className={`relative overflow-hidden border-border/80 bg-card transition-all duration-300 hover:border-brand/40 hover:shadow-lg ${
+                kpi.accent ? "ring-1 ring-brand/20" : ""
               }`}
             >
-              <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-[#f08c2b]/5 blur-2xl" />
+              <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-brand/5 blur-2xl" />
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                   {kpi.label}
                 </CardTitle>
                 <div
                   className={`rounded-lg p-2 ${
-                    kpi.warn ? "bg-red-500/10 text-red-500" : "bg-[#f08c2b]/10 text-[#f08c2b]"
+                    kpi.warn ? "bg-red-500/10 text-red-500" : "bg-brand/10 text-brand"
                   }`}
                 >
                   <kpi.icon className="h-4 w-4" />
@@ -398,8 +398,8 @@ export default function LoanReportAnalytics({
                     <p className="text-[10px] text-muted-foreground">Interest &amp; penalties · 12 mo</p>
                   </div>
                   <div className="flex flex-wrap justify-end gap-3 text-[10px]">
-                    <span className="flex items-center gap-1.5 font-semibold text-[#f08c2b]">
-                      <span className="h-1.5 w-3 shrink-0 rounded-full bg-[#f08c2b]" />
+                    <span className="flex items-center gap-1.5 font-semibold text-brand">
+                      <span className="h-1.5 w-3 shrink-0 rounded-full bg-brand" />
                       <span>Interest</span>
                       <span className="tabular-nums">{formatCompact(summary.total_interest, currency)}</span>
                     </span>
@@ -473,16 +473,16 @@ export default function LoanReportAnalytics({
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-widest text-white/50">Collection rate</p>
-                <p className="mt-1 text-4xl font-extrabold tabular-nums text-[#f08c2b]">{rate}%</p>
+                <p className="mt-1 text-4xl font-extrabold tabular-nums text-brand">{rate}%</p>
                 <p className="mt-0.5 text-[11px] text-white/60">Repaid vs total obligation</p>
               </div>
-              <div className="rounded-xl bg-[#f08c2b]/15 p-2.5">
-                <TrendingUp className="h-5 w-5 text-[#f08c2b]" />
+              <div className="rounded-xl bg-brand/15 p-2.5">
+                <TrendingUp className="h-5 w-5 text-brand" />
               </div>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#f08c2b] to-[#fdba74] transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-r from-brand to-[#fdba74] transition-all duration-500"
                 style={{ width: `${Math.min(rate, 100)}%` }}
               />
             </div>
@@ -562,7 +562,7 @@ export default function LoanReportAnalytics({
                   <div key={product.name} className="space-y-1">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="truncate font-medium text-foreground">
-                        <span className="mr-1.5 font-bold text-[#f08c2b]">#{i + 1}</span>
+                        <span className="mr-1.5 font-bold text-brand">#{i + 1}</span>
                         {product.name}
                       </span>
                       <span className="shrink-0 font-bold tabular-nums text-foreground">
@@ -571,7 +571,7 @@ export default function LoanReportAnalytics({
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-border/60">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#0f0f12] to-[#f08c2b]"
+                        className="h-full rounded-full bg-gradient-to-r from-[#0f0f12] to-brand"
                         style={{ width: `${width}%` }}
                       />
                     </div>
@@ -597,10 +597,10 @@ export default function LoanReportAnalytics({
                 breakdown.by_loan_type.map((t) => (
                   <span
                     key={t.loan_type}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#f08c2b]/30 bg-[#f08c2b]/5 px-2.5 py-1 text-xs font-semibold capitalize text-foreground"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/5 px-2.5 py-1 text-xs font-semibold capitalize text-foreground"
                   >
                     {t.loan_type}
-                    <span className="rounded-full bg-[#0f0f12] px-1.5 py-0.5 text-[10px] font-bold text-[#f08c2b]">
+                    <span className="rounded-full bg-[#0f0f12] px-1.5 py-0.5 text-[10px] font-bold text-brand">
                       {t.count}
                     </span>
                   </span>
@@ -609,10 +609,10 @@ export default function LoanReportAnalytics({
             </CardContent>
           </Card>
 
-          <Card className="border-[#f08c2b]/30 bg-gradient-to-br from-[#f08c2b]/10 to-transparent">
+          <Card className="border-brand/30 bg-gradient-to-br from-brand/10 to-transparent">
             <CardContent className="flex items-center justify-between gap-3 p-4">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#f08c2b]">Take action</p>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-brand">Take action</p>
                 <p className="mt-0.5 truncate text-sm font-medium text-foreground">
                   {summary.overdue > 0
                     ? `${summary.overdue} loan${summary.overdue === 1 ? "" : "s"} need follow-up`
@@ -622,7 +622,7 @@ export default function LoanReportAnalytics({
               <Link href={summary.overdue > 0 ? "/loans?status=Active" : "/loans"} className="shrink-0">
                 <Button
                   size="sm"
-                  className="gap-1.5 bg-[#0f0f12] text-white hover:bg-[#1a1a1f] hover:text-[#f08c2b]"
+                  className="gap-1.5 bg-brand text-brand-foreground hover:bg-brand-700"
                 >
                   Open
                   <ArrowRight className="h-3.5 w-3.5" />

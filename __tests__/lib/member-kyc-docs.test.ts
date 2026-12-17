@@ -20,6 +20,7 @@ describe("lib/members/kyc-docs", () => {
     expect(
       resolveClientAvatarUrl([
         {
+          id: "doc-1",
           doc_type: "national_id",
           passport_photo: "https://example.com/pending.jpg",
           document_front: null,
@@ -32,6 +33,7 @@ describe("lib/members/kyc-docs", () => {
     expect(
       resolveClientAvatarUrl([
         {
+          id: "doc-1",
           doc_type: "national_id",
           passport_photo: "https://example.com/pending.jpg",
           document_front: null,
@@ -39,6 +41,7 @@ describe("lib/members/kyc-docs", () => {
           status: "pending_review",
         },
         {
+          id: "doc-2",
           doc_type: "national_id",
           passport_photo: "https://example.com/verified.jpg",
           document_front: "https://example.com/front.jpg",

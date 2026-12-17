@@ -58,10 +58,11 @@ export async function isOpeningBalanceEmailEnabled(
   hasLoan: boolean,
   client?: PoolClient,
 ): Promise<boolean> {
-  const checks: Promise<boolean>[] = []
-  if (hasSavings) checks.push(isMemberEmailEnabled(memberId, "opening_savings_recorded", client))
-  if (hasLoan) checks.push(isMemberEmailEnabled(memberId, "opening_loan_recorded", client))
-  if (checks.length === 0) return false
-  const results = await Promise.all(checks)
-  return results.some(Boolean)
+  if (hasSavings && (await isMemberEmailEnabled(memberId, "opening_savings_recorded", client))) {
+    return true
+  }
+  if (hasLoan && (await isMemberEmailEnabled(memberId, "opening_loan_recorded", client))) {
+    return true
+  }
+  return false
 }

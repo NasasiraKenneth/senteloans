@@ -284,9 +284,9 @@ export default function InvoiceReportsPage() {
               <CardDescription>Refine invoice scope by assignee, type, dates, and branch before exporting.</CardDescription>
             </div>
             <div className="space-y-2 min-w-[220px]">
-              <div className="relative inline-grid grid-cols-2 rounded-full border border-[#f08c2b]/30 bg-[#f08c2b]/10 p-1 min-w-[220px]">
+              <div className="relative inline-grid grid-cols-2 rounded-full border border-brand/30 bg-brand/10 p-1 min-w-[220px]">
                 <div
-                  className={`absolute top-1 bottom-1 w-[calc(50%-0.25rem)] rounded-full bg-[#f08c2b] shadow-sm transition-transform duration-200 ${
+                  className={`absolute top-1 bottom-1 w-[calc(50%-0.25rem)] rounded-full bg-brand shadow-sm transition-transform duration-200 ${
                     assignedTo === "clients" ? "translate-x-[calc(100%+0.25rem)]" : "translate-x-0"
                   }`}
                 />

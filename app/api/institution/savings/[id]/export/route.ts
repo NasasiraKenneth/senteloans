@@ -184,7 +184,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       }
     })
 
-    if (result && "error" in result) {
+    if (result && "error" in result && typeof result.error === "string") {
       const statusCode =
         result.error === "account_not_found" ? 404 : result.error.startsWith("missing_permission:") || result.error === "no_app_user_profile" ? 403 : 400
       return NextResponse.json({ error: result.error }, { status: statusCode })

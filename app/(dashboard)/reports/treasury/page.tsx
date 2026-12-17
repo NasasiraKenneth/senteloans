@@ -538,7 +538,7 @@ function todayIso(): string {
 }
 
 const CHART_COLORS = {
-  bank: "#f08c2b",
+  bank: "var(--ui-p-600)",
   mobile_money: "#3b82f6",
   cash: "#10b981",
   remaining: "#e11d48",
@@ -546,18 +546,18 @@ const CHART_COLORS = {
   axis: "#94a3b8",
   revenue: "#10b981",
   expense: "#ef4444",
-  profit: "#f08c2b",
+  profit: "var(--ui-p-600)",
   asset: "#0ea5e9",
-  liability: "#f97316",
+  liability: "var(--ui-p-500)",
   equity: "#8b5cf6",
   met: "#10b981",
   short: "#fb7185",
 }
 
-const ASSET_PALETTE = ["#f08c2b", "#0ea5e9", "#10b981", "#8b5cf6", "#3b82f6", "#facc15"]
-const LIABILITY_PALETTE = ["#f97316", "#e11d48"]
+const ASSET_PALETTE = ["var(--ui-p-600)", "#0ea5e9", "#10b981", "#8b5cf6", "#3b82f6", "#facc15"]
+const LIABILITY_PALETTE = ["var(--ui-p-500)", "#e11d48"]
 const EQUITY_PALETTE = ["#8b5cf6", "#22c55e", "#3b82f6"]
-const REVENUE_PALETTE = ["#10b981", "#f08c2b", "#3b82f6", "#8b5cf6"]
+const REVENUE_PALETTE = ["#10b981", "var(--ui-p-600)", "#3b82f6", "#8b5cf6"]
 
 
 const tooltipContentStyle: CSSProperties = {
@@ -629,9 +629,9 @@ const TREASURY_TABS: TabConfig[] = [
   },
 ]
 
-const ACTIVE_TAB_BG = "border border-[#f08c2b]/15 bg-[#000000]/90"
+const ACTIVE_TAB_BG = "border border-brand/15 bg-[#000000]/90"
 const ACTIVE_TAB_BADGE =
-  "border border-[#f08c2b]/15 bg-[#f08c2b]/8 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#f08c2b]/80"
+  "border border-brand/15 bg-brand/8 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand/80"
 
 function TreasuryTabs({
   activeTab,
@@ -656,7 +656,7 @@ function TreasuryTabs({
               onClick={() => onTabChange(tab.id)}
               className={`relative flex-1 flex min-w-[150px] items-center justify-center rounded-xl px-4 py-3 transition-all duration-300 group ${
                 isActive
-                  ? "text-[#f08c2b]"
+                  ? "text-brand"
                   : "text-gray-600 hover:bg-white/80 hover:text-gray-900"
               }`}
             >
@@ -672,13 +672,13 @@ function TreasuryTabs({
               <div className="relative flex w-full items-center justify-center gap-2 sm:gap-3">
                 <div
                   className={`shrink-0 rounded-lg p-2 transition-all duration-300 ${
-                    isActive ? "bg-[#f08c2b]/10" : "bg-gray-100 group-hover:bg-white"
+                    isActive ? "bg-brand/10" : "bg-gray-100 group-hover:bg-white"
                   }`}
                 >
                   <Icon
                     className={`h-5 w-5 transition-all duration-300 ${
                       isActive
-                        ? "text-[#f08c2b]"
+                        ? "text-brand"
                         : "text-gray-500 group-hover:text-gray-700"
                     }`}
                   />
@@ -688,7 +688,7 @@ function TreasuryTabs({
                   <span
                     className={`truncate text-sm font-semibold transition-all duration-300 ${
                       isActive
-                        ? "text-[#f08c2b]"
+                        ? "text-brand"
                         : "text-gray-700 group-hover:text-gray-900"
                     }`}
                   >
@@ -697,7 +697,7 @@ function TreasuryTabs({
                   <span
                     className={`hidden truncate text-[11px] transition-all duration-300 sm:block ${
                       isActive
-                        ? "text-[#f08c2b]/80"
+                        ? "text-brand/80"
                         : "text-gray-500 group-hover:text-gray-600"
                     }`}
                   >
@@ -1160,7 +1160,7 @@ export default function TreasuryReportsPage() {
           <div className="flex items-center gap-2 min-w-[140px]">
             <div className="h-2 flex-1 rounded-full bg-gray-100">
               <div
-                className="h-full rounded-full bg-[#f08c2b]"
+                className="h-full rounded-full bg-brand"
                 style={{ width: `${Math.min(100, row.percentage_received)}%` }}
               />
             </div>
@@ -1286,16 +1286,16 @@ export default function TreasuryReportsPage() {
             </CardTitle>
             <div className="flex items-center gap-1.5">
               {summaryLoading && treasurySummary ? (
-                <Loader2 className="h-3 w-3 animate-spin text-orange-600" />
+                <Loader2 className="h-3 w-3 animate-spin text-brand" />
               ) : null}
-              <Scale className="h-4 w-4 text-orange-600" />
+              <Scale className="h-4 w-4 text-brand" />
             </div>
           </CardHeader>
           <CardContent>
             {summaryLoading && !treasurySummary ? (
               <div className="h-7 w-32 animate-pulse rounded bg-muted" />
             ) : treasurySummary ? (
-              <div className="text-xl font-bold text-orange-700">
+              <div className="text-xl font-bold text-brand">
                 {formatUgx(treasurySummary.totalLiabilities)}
               </div>
             ) : (
@@ -1462,7 +1462,7 @@ export default function TreasuryReportsPage() {
             <CardTitle className="text-xs font-medium text-muted-foreground">
               Declared total
             </CardTitle>
-            <Sigma className="h-4 w-4 text-[#f08c2b]" />
+            <Sigma className="h-4 w-4 text-brand" />
           </CardHeader>
           <CardContent>
             <div className="text-xl font-bold">{formatUgx(summary.declared_total)}</div>
@@ -1551,7 +1551,7 @@ export default function TreasuryReportsPage() {
       <Card className="mb-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-[#f08c2b]" />
+            <BarChart3 className="h-5 w-5 text-brand" />
             Branch contribution
           </CardTitle>
           <CardDescription>
@@ -1589,7 +1589,7 @@ export default function TreasuryReportsPage() {
                   />
                   <RechartsTooltip
                     contentStyle={tooltipContentStyle}
-                    formatter={(value: number) => [formatUgx(value), "Declared total"]}
+                    formatter={(value) => [formatUgx(Number(value ?? 0)), "Declared total"]}
                   />
                   <Bar dataKey="value" fill={CHART_COLORS.bank} radius={[0, 4, 4, 0]} />
                 </BarChart>
@@ -1646,8 +1646,8 @@ export default function TreasuryReportsPage() {
                     />
                     <RechartsTooltip
                       contentStyle={tooltipContentStyle}
-                      formatter={(value: number, key: string) => [
-                        key === "amount" ? formatUgx(value) : `${value} positions`,
+                      formatter={(value, key) => [
+                        key === "amount" ? formatUgx(Number(value ?? 0)) : `${value ?? 0} positions`,
                         key === "amount" ? "Invested" : "Positions",
                       ]}
                     />
@@ -1666,7 +1666,7 @@ export default function TreasuryReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Scale className="h-5 w-5 text-orange-600" />
+              <Scale className="h-5 w-5 text-brand" />
               Sacco loans by branch
             </CardTitle>
             <CardDescription>
@@ -1709,10 +1709,10 @@ export default function TreasuryReportsPage() {
                     />
                     <RechartsTooltip
                       contentStyle={tooltipContentStyle}
-                      formatter={(value: number, key: string) => [
+                      formatter={(value, key) => [
                         key === "outstanding_amount"
-                          ? formatUgx(value)
-                          : `${value} loans`,
+                          ? formatUgx(Number(value ?? 0))
+                          : `${value ?? 0} loans`,
                         key === "outstanding_amount" ? "Outstanding" : "Loans",
                       ]}
                     />
@@ -1735,7 +1735,7 @@ export default function TreasuryReportsPage() {
       {activeTab === "income" && (
       <>
       <div className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-        <Receipt className="h-4 w-4 text-[#f08c2b]" />
+        <Receipt className="h-4 w-4 text-brand" />
         Income statement
       </div>
 
@@ -1790,7 +1790,7 @@ export default function TreasuryReportsPage() {
             <CardTitle className="text-xs font-medium text-muted-foreground">
               Accumulated profit
             </CardTitle>
-            <Sigma className="h-4 w-4 text-[#f08c2b]" />
+            <Sigma className="h-4 w-4 text-brand" />
           </CardHeader>
           <CardContent>
             <div
@@ -1820,7 +1820,7 @@ export default function TreasuryReportsPage() {
       <Card className="mb-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <LineChartIcon className="h-5 w-5 text-[#f08c2b]" />
+            <LineChartIcon className="h-5 w-5 text-brand" />
             Revenue vs expenses
           </CardTitle>
           <CardDescription>
@@ -1850,8 +1850,8 @@ export default function TreasuryReportsPage() {
                 />
                 <RechartsTooltip
                   contentStyle={tooltipContentStyle}
-                  formatter={(value: number, key: string) => [
-                    formatUgx(value),
+                  formatter={(value, key) => [
+                    formatUgx(Number(value ?? 0)),
                     key === "revenue"
                       ? "Revenue"
                       : key === "expenses"
@@ -1915,7 +1915,7 @@ export default function TreasuryReportsPage() {
                   </Pie>
                   <RechartsTooltip
                     contentStyle={tooltipContentStyle}
-                    formatter={(value: number, name: string) => [formatUgx(value), name]}
+                    formatter={(value, name) => [formatUgx(Number(value ?? 0)), String(name ?? "")]}
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} iconType="circle" verticalAlign="bottom" />
                 </PieChart>
@@ -1960,7 +1960,7 @@ export default function TreasuryReportsPage() {
                   />
                   <RechartsTooltip
                     contentStyle={tooltipContentStyle}
-                    formatter={(value: number) => [formatUgx(value), "Amount"]}
+                    formatter={(value) => [formatUgx(Number(value ?? 0)), "Amount"]}
                   />
                   <Bar dataKey="amount" fill={CHART_COLORS.expense} radius={[0, 4, 4, 0]} />
                 </BarChart>
@@ -1977,7 +1977,7 @@ export default function TreasuryReportsPage() {
       {activeTab === "balance" && (
       <>
       <div className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-        <Scale className="h-4 w-4 text-[#f08c2b]" />
+        <Scale className="h-4 w-4 text-brand" />
         Balance sheet
       </div>
 
@@ -1986,7 +1986,7 @@ export default function TreasuryReportsPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-[#f08c2b]" />
+                <BarChart3 className="h-5 w-5 text-brand" />
                 Assets vs Liabilities + Equity
               </CardTitle>
               <CardDescription>
@@ -2030,7 +2030,7 @@ export default function TreasuryReportsPage() {
                 />
                 <RechartsTooltip
                   contentStyle={tooltipContentStyle}
-                  formatter={(value: number, key: string) => {
+                  formatter={(value, key) => {
                     if (Number(value) === 0) return ["", ""]
                     const label =
                       key === "assets"
@@ -2038,7 +2038,7 @@ export default function TreasuryReportsPage() {
                         : key === "liabilities"
                           ? "Liabilities"
                           : "Members' equity"
-                    return [formatUgx(value), label]
+                    return [formatUgx(Number(value ?? 0)), label]
                   }}
                 />
                 <Legend
@@ -2112,7 +2112,7 @@ export default function TreasuryReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Scale className="h-5 w-5 text-orange-600" />
+              <Scale className="h-5 w-5 text-brand" />
               Liabilities
             </CardTitle>
             <CardDescription>{formatUgx(totalLiabilities)}</CardDescription>
@@ -2143,7 +2143,7 @@ export default function TreasuryReportsPage() {
               })}
               <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-2 text-xs">
                 <span className="font-medium text-gray-700">Debt-to-asset ratio</span>
-                <span className="font-mono font-semibold text-orange-700">
+                <span className="font-mono font-semibold text-brand">
                   {totalAssets > 0
                     ? `${Math.round((totalLiabilities / totalAssets) * 100)}%`
                     : "—"}
@@ -2206,7 +2206,7 @@ export default function TreasuryReportsPage() {
       {activeTab === "loans" && (
       <>
       <div className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-        <CreditCard className="h-4 w-4 text-[#f08c2b]" />
+        <CreditCard className="h-4 w-4 text-brand" />
         Loan portfolio
       </div>
 
@@ -2216,7 +2216,7 @@ export default function TreasuryReportsPage() {
             <CardTitle className="text-xs font-medium text-muted-foreground">
               Outstanding balance
             </CardTitle>
-            <Briefcase className="h-4 w-4 text-[#f08c2b]" />
+            <Briefcase className="h-4 w-4 text-brand" />
           </CardHeader>
           <CardContent>
             <div className="text-xl font-bold">{formatUgx(DUMMY_LOAN_PORTFOLIO.total_balance)}</div>
@@ -2276,7 +2276,7 @@ export default function TreasuryReportsPage() {
         <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-[#f08c2b]" />
+              <BarChart3 className="h-5 w-5 text-brand" />
               Outstanding balance by product
             </CardTitle>
             <CardDescription>Loan book composition by product line.</CardDescription>
@@ -2307,8 +2307,8 @@ export default function TreasuryReportsPage() {
                   />
                   <RechartsTooltip
                     contentStyle={tooltipContentStyle}
-                    formatter={(value: number, key: string) => [
-                      key === "balance" ? formatUgx(value) : value.toLocaleString(),
+                    formatter={(value, key) => [
+                      key === "balance" ? formatUgx(Number(value ?? 0)) : Number(value ?? 0).toLocaleString(),
                       key === "balance" ? "Outstanding" : "Borrowers",
                     ]}
                   />
@@ -2322,7 +2322,7 @@ export default function TreasuryReportsPage() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <CreditCard className="h-5 w-5 text-[#f08c2b]" />
+              <CreditCard className="h-5 w-5 text-brand" />
               Loan products
             </CardTitle>
             <CardDescription>Detailed product-level book.</CardDescription>
@@ -2345,7 +2345,7 @@ export default function TreasuryReportsPage() {
       {activeTab === "membership" && (
       <>
       <div className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-        <Users className="h-4 w-4 text-[#f08c2b]" />
+        <Users className="h-4 w-4 text-brand" />
         Membership contributions
       </div>
 
@@ -2417,7 +2417,7 @@ export default function TreasuryReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-[#f08c2b]" />
+              <BarChart3 className="h-5 w-5 text-brand" />
               Members vs threshold by tier
             </CardTitle>
             <CardDescription>
@@ -2446,8 +2446,8 @@ export default function TreasuryReportsPage() {
                   />
                   <RechartsTooltip
                     contentStyle={tooltipContentStyle}
-                    formatter={(value: number, key: string) => [
-                      value.toLocaleString(),
+                    formatter={(value, key) => [
+                      Number(value ?? 0).toLocaleString(),
                       key === "meeting" ? "Meeting threshold" : "Below threshold",
                     ]}
                   />
@@ -2478,7 +2478,7 @@ export default function TreasuryReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Coins className="h-5 w-5 text-[#f08c2b]" />
+              <Coins className="h-5 w-5 text-brand" />
               Average contribution per tier
             </CardTitle>
             <CardDescription>
@@ -2508,8 +2508,8 @@ export default function TreasuryReportsPage() {
                   />
                   <RechartsTooltip
                     contentStyle={tooltipContentStyle}
-                    formatter={(value: number, key: string) => [
-                      formatUgx(value),
+                    formatter={(value, key) => [
+                      formatUgx(Number(value ?? 0)),
                       key === "avg_contribution" ? "Avg contribution" : "Threshold",
                     ]}
                   />
@@ -2541,7 +2541,7 @@ export default function TreasuryReportsPage() {
       {activeTab === "grants" && (
       <>
       <div className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-        <HandCoins className="h-4 w-4 text-[#f08c2b]" />
+        <HandCoins className="h-4 w-4 text-brand" />
         Grants
       </div>
 
@@ -2549,7 +2549,7 @@ export default function TreasuryReportsPage() {
       <Card className="mb-6">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <HandCoins className="h-5 w-5 text-[#f08c2b]" />
+            <HandCoins className="h-5 w-5 text-brand" />
             Grants — received vs remaining
           </CardTitle>
           <CardDescription>
@@ -2584,14 +2584,14 @@ export default function TreasuryReportsPage() {
                   />
                   <RechartsTooltip
                     contentStyle={tooltipContentStyle}
-                    formatter={(value: number, key: string) => [
-                      formatUgx(value),
+                    formatter={(value, key) => [
+                      formatUgx(Number(value ?? 0)),
                       key === "received" ? "Received" : "Remaining",
                     ]}
-                    labelFormatter={(_label: string, payload) => {
+                    labelFormatter={(_label, payload) => {
                       const full = (payload?.[0]?.payload as { full_name?: string } | undefined)
                         ?.full_name
-                      return full || _label
+                      return full || String(_label ?? "")
                     }}
                   />
                   <Legend
@@ -2630,7 +2630,7 @@ export default function TreasuryReportsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Landmark className="h-5 w-5 text-[#f08c2b]" />
+              <Landmark className="h-5 w-5 text-brand" />
               Bank account snapshot
             </CardTitle>
             <CardDescription>
@@ -2678,7 +2678,7 @@ export default function TreasuryReportsPage() {
       <Card className="mb-10">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <HandCoins className="h-5 w-5 text-[#f08c2b]" />
+            <HandCoins className="h-5 w-5 text-brand" />
             Grant utilisation
           </CardTitle>
           <CardDescription>

@@ -32,7 +32,7 @@ export default function LoginSelectPage() {
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-zinc-950">
           <div className="flex flex-col items-center gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-[#F08C2B]" />
+            <Loader2 className="h-8 w-8 animate-spin text-brand" />
             <p className="text-xs text-zinc-400 font-mono">Loading workspaces...</p>
           </div>
         </div>
@@ -81,7 +81,7 @@ function LoginSelectContent() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zinc-950">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="h-8 w-8 animate-spin text-[#F08C2B]" />
+          <Loader2 className="h-8 w-8 animate-spin text-brand" />
           <p className="text-xs text-zinc-400 font-mono">Redirecting to your workspace...</p>
         </div>
       </div>
@@ -167,12 +167,12 @@ function LoginSelectContent() {
       title: "SACCO Staff Dashboard",
       subtitle: "Branch & Core Banking Operations",
       badge: "Staff Operations",
-      badgeClass: "bg-[#F08C2B]/10 text-[#F08C2B] border-[#F08C2B]/20",
+      badgeClass: "bg-brand/10 text-brand border-brand/20",
       description:
         "Process loan applications, review member KYC, handle daily transactions, reconcile cashflow, and supervise SACCO operations.",
       icon: Briefcase,
-      iconBg: "bg-[#F08C2B]/10 text-[#F08C2B] dark:bg-[#F08C2B]/20 dark:text-[#F08C2B]",
-      borderHover: "hover:border-[#F08C2B] hover:shadow-[#F08C2B]/10",
+      iconBg: "bg-brand/10 text-brand dark:bg-brand/20 dark:text-brand",
+      borderHover: "hover:border-brand hover:shadow-brand/10",
       destination: "/dashboard",
       features: ["Loan Approval Pipelines", "KYC Verification", "Branch Cashflow & Expenses", "Portfolio Analytics"],
     },
@@ -195,10 +195,10 @@ function LoginSelectContent() {
   const activeWorkspaces = workspaceOptions.filter((w) => availableRoles.includes(w.role))
 
   return (
-    <div className="min-h-screen w-full bg-zinc-950 text-white flex flex-col justify-between selection:bg-[#F08C2B] selection:text-black">
+    <div className="min-h-screen w-full bg-zinc-950 text-white flex flex-col justify-between selection:bg-brand selection:text-brand-foreground">
       {/* Background Glow Accents */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-[#F08C2B]/10 rounded-full blur-[140px]" />
+        <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-brand/10 rounded-full blur-[140px]" />
         <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[140px]" />
       </div>
 
@@ -206,12 +206,12 @@ function LoginSelectContent() {
       <header className="relative z-10 w-full border-b border-zinc-900 bg-zinc-950/80 backdrop-blur-md px-6 lg:px-12 py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-[#F08C2B] flex items-center justify-center shadow-lg shadow-[#F08C2B]/20 group-hover:scale-105 transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center shadow-lg shadow-brand/20 group-hover:scale-105 transition-transform">
               <Coins className="h-5 w-5 text-black" />
             </div>
             <div className="flex flex-col">
               <span className="text-xl font-black tracking-tight text-white flex items-center">
-                NYUKI<span className="text-[#F08C2B] ml-0.5">.</span>
+                NYUKI<span className="text-brand ml-0.5">.</span>
               </span>
               <span className="text-[10px] tracking-widest text-zinc-400 uppercase font-mono -mt-1">
                 SACCO Management System
@@ -241,7 +241,7 @@ function LoginSelectContent() {
       <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-6 py-10 lg:py-16 flex flex-col justify-center">
         {/* Title & Introduction */}
         <div className="text-center space-y-3 mb-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#F08C2B]/10 border border-[#F08C2B]/30 text-xs font-semibold text-[#F08C2B] shadow-sm">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-brand/10 border border-brand/30 text-xs font-semibold text-brand shadow-sm">
             <Sparkles className="w-3.5 h-3.5" />
             Hybrid Account Detected ({availableRoles.length} Available Roles)
           </div>
@@ -267,13 +267,13 @@ function LoginSelectContent() {
                 key={ws.role}
                 whileHover={{ y: -4, transition: { duration: 0.2 } }}
                 className={`relative group bg-zinc-900/80 backdrop-blur-md rounded-2xl border-2 transition-all p-6 flex flex-col justify-between shadow-xl cursor-pointer ${
-                  isCurrentActive ? "border-[#F08C2B]/60 bg-zinc-900" : "border-zinc-800 " + ws.borderHover
+                  isCurrentActive ? "border-brand/60 bg-zinc-900" : "border-zinc-800 " + ws.borderHover
                 }`}
                 onClick={() => handleSelectWorkspace(ws.role)}
               >
                 {/* Active Workspace Tag */}
                 {isCurrentActive && (
-                  <div className="absolute -top-3 right-6 px-2.5 py-0.5 rounded-full bg-[#F08C2B] text-black font-extrabold text-[10px] uppercase tracking-wider shadow-md">
+                  <div className="absolute -top-3 right-6 px-2.5 py-0.5 rounded-full bg-brand text-brand-foreground font-extrabold text-[10px] uppercase tracking-wider shadow-md">
                     Current Active
                   </div>
                 )}
@@ -291,7 +291,7 @@ function LoginSelectContent() {
 
                   {/* Title & Subtitle */}
                   <div>
-                    <h3 className="text-lg font-bold text-white group-hover:text-[#F08C2B] transition-colors flex items-center gap-1.5">
+                    <h3 className="text-lg font-bold text-white group-hover:text-brand transition-colors flex items-center gap-1.5">
                       {ws.title}
                     </h3>
                     <p className="text-xs text-zinc-500 font-mono mt-0.5">{ws.subtitle}</p>
@@ -306,7 +306,7 @@ function LoginSelectContent() {
                     <div className="grid grid-cols-2 gap-1.5">
                       {ws.features.map((feat, i) => (
                         <div key={i} className="text-[11px] text-zinc-300 flex items-center gap-1.5">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#F08C2B]/80" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-brand/80" />
                           <span className="truncate">{feat}</span>
                         </div>
                       ))}
@@ -321,7 +321,7 @@ function LoginSelectContent() {
                     disabled={isNavigating}
                     className={`w-full rounded-xl font-bold text-xs py-5 transition-all flex items-center justify-center gap-2 ${
                       isCurrentActive
-                        ? "bg-[#F08C2B] hover:bg-[#d97b1e] text-black shadow-lg shadow-[#F08C2B]/20"
+                        ? "bg-brand hover:bg-brand-700 text-brand-foreground shadow-lg shadow-brand/20"
                         : "bg-zinc-800 hover:bg-zinc-700 text-white"
                     }`}
                   >

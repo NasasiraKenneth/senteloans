@@ -348,14 +348,7 @@ export default function TransactionsPage() {
       key: "memberName",
       header: "Assigned to",
       render: (row) => (
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-linear-to-br from-primary/80 to-primary rounded-full flex items-center justify-center">
-            <span className="text-white text-xs font-semibold">
-              {getInitials(row.memberName)}
-            </span>
-          </div>
-          <div className="font-medium text-sm">{row.memberName || "—"}</div>
-        </div>
+        <div className="font-medium text-sm text-foreground">{row.memberName || "—"}</div>
       ),
     },
     {
@@ -370,7 +363,7 @@ export default function TransactionsPage() {
           "Loan Repayment":
             "bg-purple-100 text-purple-700 border border-purple-200",
           "Fee Payment":
-            "bg-orange-100 text-orange-700 border border-orange-200",
+            "bg-brand/15 text-brand border border-brand/25",
           Transfer: "bg-gray-100 text-gray-700 border border-gray-200",
           "Interest Payment":
             "bg-yellow-100 text-yellow-700 border border-yellow-200",

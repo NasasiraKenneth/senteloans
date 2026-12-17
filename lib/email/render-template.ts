@@ -1221,6 +1221,68 @@ export function renderEmailTemplate(template: string, data: TemplateData = {}): 
       )
     }
 
+    case "investment.report_posted": {
+      const recipientName = String(data.recipientName || "Team Member")
+      const investmentName = String(data.investmentName || "Investment")
+      const investmentNumber = data.investmentNumber ? String(data.investmentNumber) : ""
+      const reportNumber = data.reportNumber ? String(data.reportNumber) : ""
+      const reportPeriod = String(data.reportPeriod || "")
+      const openingValue = Number(data.openingValue || 0)
+      const closingValue = Number(data.closingValue || 0)
+      const income = Number(data.income || 0)
+      const expenses = Number(data.expenses || 0)
+      const currency = String(data.currency || "UGX")
+
+      const rows: Array<{ label: string; value: string; isHighlight?: boolean }> = [
+        { label: "Investment", value: investmentNumber ? `${investmentName} (${investmentNumber})` : investmentName },
+        ...(reportNumber ? [{ label: "Report Number", value: reportNumber }] : []),
+        { label: "Period", value: reportPeriod || "—" },
+        { label: "Opening Value", value: formatCurrency(openingValue, currency) },
+        { label: "Income", value: formatCurrency(income, currency) },
+        { label: "Expenses", value: formatCurrency(expenses, currency) },
+        { label: "Closing Value", value: formatCurrency(closingValue, currency), isHighlight: true },
+      ]
+
+      return layout(
+        "Investment report posted",
+        `<p style="margin:0 0 12px;">Hello ${esc(recipientName)},</p>
+         <p style="margin:0 0 14px;">A monthly investment report has been posted for <strong>${esc(investmentName)}</strong>.</p>
+         ${renderDetailTable(rows)}`,
+        institutionName,
+        { badge: "Investment Report", badgeVariant: "info" }
+      )
+    }
+
+    case "investment.status_changed": {
+      const recipientName = String(data.recipientName || "Team Member")
+      const investmentName = String(data.investmentName || "Investment")
+      const investmentNumber = data.investmentNumber ? String(data.investmentNumber) : ""
+      const fmtStatus = (s: unknown) =>
+        String(s || "—")
+          .replace(/_/g, " ")
+          .replace(/\b\w/g, (c) => c.toUpperCase())
+      const previousStatus = fmtStatus(data.previousStatus)
+      const nextStatus = fmtStatus(data.nextStatus)
+      const currentValue = Number(data.currentValue || 0)
+      const currency = String(data.currency || "UGX")
+
+      const rows: Array<{ label: string; value: string; isHighlight?: boolean }> = [
+        { label: "Investment", value: investmentNumber ? `${investmentName} (${investmentNumber})` : investmentName },
+        { label: "Previous Status", value: previousStatus },
+        { label: "New Status", value: nextStatus, isHighlight: true },
+        { label: "Current Value", value: formatCurrency(currentValue, currency) },
+      ]
+
+      return layout(
+        "Investment status updated",
+        `<p style="margin:0 0 12px;">Hello ${esc(recipientName)},</p>
+         <p style="margin:0 0 14px;">The status of <strong>${esc(investmentName)}</strong> has been updated.</p>
+         ${renderDetailTable(rows)}`,
+        institutionName,
+        { badge: "Status Update", badgeVariant: "primary" }
+      )
+    }
+
     case "email.test":
       return layout(
         "Test email",

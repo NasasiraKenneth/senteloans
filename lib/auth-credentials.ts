@@ -33,48 +33,46 @@ async function authenticateWithClient(
 
   const authUserId = authRow.id
 
-  // Query both staff and member profiles linked to this auth identity
-  const [staffRes, memberRes] = await Promise.all([
-    client.query<{
-      id: string
-      full_name: string
-      role: string | null
-      institution_id: string
-      branch_status: string | null
-    }>(
-      `SELECT
-         u.id,
-         u.full_name,
-         u.institution_id,
-         b.status::text AS branch_status,
-         CASE
-           WHEN a.user_type = 'system_admin' THEN 'system_admin'
-           WHEN r.name = 'System Admin' THEN 'system_admin'
-           WHEN r.name = 'Super Admin' THEN 'super_admin'
-           WHEN r.name = 'Admin' THEN 'institution_admin'
-           WHEN r.name IS NOT NULL THEN regexp_replace(lower(r.name), '[^a-z0-9]+', '_', 'g')
-           ELSE NULL
-         END AS role
-       FROM users u
-       LEFT JOIN app_auth_users a ON a.id = u.auth_id
-       LEFT JOIN roles r ON r.id = u.role_id
-       LEFT JOIN branches b ON b.id = u.branch_id
-       WHERE u.auth_id = $1 AND u.status = 'Active'`,
-      [authUserId],
-    ),
-    client.query<{
-      id: string
-      full_name: string
-      institution_id: string
-      branch_status: string | null
-    }>(
-      `SELECT m.id, m.full_name, m.institution_id, b.status::text AS branch_status
-         FROM members m
-         LEFT JOIN branches b ON b.id = m.branch_id
-        WHERE m.auth_id = $1 AND m.status = 'Active'`,
-      [authUserId],
-    ),
-  ])
+  // Query both staff and member profiles linked to this auth identity sequentially on the same client
+  const staffRes = await client.query<{
+    id: string
+    full_name: string
+    role: string | null
+    institution_id: string
+    branch_status: string | null
+  }>(
+    `SELECT
+       u.id,
+       u.full_name,
+       u.institution_id,
+       b.status::text AS branch_status,
+       CASE
+         WHEN a.user_type = 'system_admin' THEN 'system_admin'
+         WHEN r.name = 'System Admin' THEN 'system_admin'
+         WHEN r.name = 'Super Admin' THEN 'super_admin'
+         WHEN r.name = 'Admin' THEN 'institution_admin'
+         WHEN r.name IS NOT NULL THEN regexp_replace(lower(r.name), '[^a-z0-9]+', '_', 'g')
+         ELSE NULL
+       END AS role
+     FROM users u
+     LEFT JOIN app_auth_users a ON a.id = u.auth_id
+     LEFT JOIN roles r ON r.id = u.role_id
+     LEFT JOIN branches b ON b.id = u.branch_id
+     WHERE u.auth_id = $1 AND u.status = 'Active'`,
+    [authUserId],
+  )
+  const memberRes = await client.query<{
+    id: string
+    full_name: string
+    institution_id: string
+    branch_status: string | null
+  }>(
+    `SELECT m.id, m.full_name, m.institution_id, b.status::text AS branch_status
+       FROM members m
+       LEFT JOIN branches b ON b.id = m.branch_id
+      WHERE m.auth_id = $1 AND m.status = 'Active'`,
+    [authUserId],
+  )
 
   const staff = staffRes.rows[0] || null
   const memberRow = memberRes.rows[0] || null

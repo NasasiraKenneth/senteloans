@@ -414,7 +414,7 @@ function ProfilePageContent() {
             <ProfileCard title="Identity" description="Immutable registration details from Sacco records">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="flex items-center gap-3 p-3 bg-muted/20 border border-border/40 rounded-lg">
-                  <div className="h-8 w-8 rounded-full bg-[#f08c2b]/10 flex items-center justify-center text-[#f08c2b] shrink-0">
+                  <div className="h-8 w-8 rounded-full bg-brand/10 flex items-center justify-center text-brand shrink-0">
                     <User className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
@@ -424,7 +424,7 @@ function ProfilePageContent() {
                 </div>
 
                 <div className="flex items-center gap-3 p-3 bg-muted/20 border border-border/40 rounded-lg">
-                  <div className="h-8 w-8 rounded-full bg-[#f08c2b]/10 flex items-center justify-center text-[#f08c2b] shrink-0">
+                  <div className="h-8 w-8 rounded-full bg-brand/10 flex items-center justify-center text-brand shrink-0">
                     <Mail className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
@@ -434,7 +434,7 @@ function ProfilePageContent() {
                 </div>
 
                 <div className="flex items-center gap-3 p-3 bg-muted/20 border border-border/40 rounded-lg">
-                  <div className="h-8 w-8 rounded-full bg-[#f08c2b]/10 flex items-center justify-center text-[#f08c2b] shrink-0">
+                  <div className="h-8 w-8 rounded-full bg-brand/10 flex items-center justify-center text-brand shrink-0">
                     <Phone className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
@@ -444,7 +444,7 @@ function ProfilePageContent() {
                 </div>
 
                 <div className="flex items-center gap-3 p-3 bg-muted/20 border border-border/40 rounded-lg">
-                  <div className="h-8 w-8 rounded-full bg-[#f08c2b]/10 flex items-center justify-center text-[#f08c2b] shrink-0">
+                  <div className="h-8 w-8 rounded-full bg-brand/10 flex items-center justify-center text-brand shrink-0">
                     <Calendar className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
@@ -454,7 +454,7 @@ function ProfilePageContent() {
                 </div>
 
                 <div className="flex items-center gap-3 p-3 bg-muted/20 border border-border/40 rounded-lg">
-                  <div className="h-8 w-8 rounded-full bg-[#f08c2b]/10 flex items-center justify-center text-[#f08c2b] shrink-0">
+                  <div className="h-8 w-8 rounded-full bg-brand/10 flex items-center justify-center text-brand shrink-0">
                     <Sparkles className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
@@ -468,7 +468,7 @@ function ProfilePageContent() {
                 </div>
 
                 <div className="flex items-center gap-3 p-3 bg-muted/20 border border-border/40 rounded-lg">
-                  <div className="h-8 w-8 rounded-full bg-[#f08c2b]/10 flex items-center justify-center text-[#f08c2b] shrink-0">
+                  <div className="h-8 w-8 rounded-full bg-brand/10 flex items-center justify-center text-brand shrink-0">
                     <Heart className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
@@ -482,7 +482,7 @@ function ProfilePageContent() {
                 </div>
 
                 <div className="flex items-center gap-3 p-3 bg-muted/20 border border-border/40 rounded-lg sm:col-span-2">
-                  <div className="h-8 w-8 rounded-full bg-[#f08c2b]/10 flex items-center justify-center text-[#f08c2b] shrink-0">
+                  <div className="h-8 w-8 rounded-full bg-brand/10 flex items-center justify-center text-brand shrink-0">
                     <Wallet className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
@@ -618,10 +618,10 @@ function ProfilePageContent() {
               {/* Section 1: Mobile Money Wallet */}
               <div className="space-y-3.5">
                 <div className="flex items-center gap-2 border-b border-border/40 pb-2">
-                  <span className="text-[10px] uppercase font-bold tracking-widest text-[#f08c2b]">
+                  <span className="text-[10px] uppercase font-bold tracking-widest text-brand">
                     Mobile Money Wallet (Primary Payout)
                   </span>
-                  <Badge variant="secondary" className="bg-[#f08c2b]/10 text-[#f08c2b] border-[#f08c2b]/20 text-[9px] font-bold px-2 py-0.5">
+                  <Badge variant="secondary" className="bg-brand/10 text-brand border-brand/20 text-[9px] font-bold px-2 py-0.5">
                     RECOMMENDED
                   </Badge>
                 </div>

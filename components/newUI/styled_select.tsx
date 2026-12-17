@@ -13,6 +13,7 @@ interface StyledSelectProps {
   searchable?: boolean; // optional prop
   disabled?: boolean;
   showSelectedDescription?: boolean;
+  className?: string;
 }
 
 export default function StyledSelect({
@@ -23,6 +24,7 @@ export default function StyledSelect({
   searchable = false,
   disabled = false,
   showSelectedDescription = false,
+  className = "",
 }: StyledSelectProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [search, setSearch] = useState(""); // search term
@@ -45,13 +47,13 @@ export default function StyledSelect({
           if (disabled) return;
           setAnchor(e.currentTarget);
         }}
-        className={`flex items-center justify-between w-full px-3 py-2 text-sm border rounded-md bg-background transition-all duration-200 ${
+        className={`flex items-center justify-between w-full min-h-10 px-3 py-2 text-sm border rounded-md bg-background transition-all duration-200 ${
           disabled
             ? "bg-muted/50 text-muted-foreground cursor-not-allowed border-border"
             : open
             ? "ring-[1.5px] ring-brand border-transparent cursor-pointer"
             : "border-input hover:border-brand/50 cursor-pointer"
-        }`}
+        } ${className}`}
       >
         <div className="flex flex-col text-left overflow-hidden">
           <span className={value ? "text-foreground font-medium truncate" : "text-muted-foreground truncate"}>

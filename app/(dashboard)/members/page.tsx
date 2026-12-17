@@ -322,16 +322,11 @@ export default function UsersPage() {
       key: "fullName",
       header: terminology.singular,
       render: (row) => (
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-brand/10 border-2 border-brand text-brand font-extrabold flex items-center justify-center text-xs flex-shrink-0 shadow-2xs">
-            {getInitials(row.fullName)}
+        <div>
+          <div className="font-semibold text-foreground hover:text-brand transition-colors cursor-pointer">
+            {row.fullName}
           </div>
-          <div>
-            <div className="font-semibold text-foreground hover:text-brand transition-colors cursor-pointer">
-              {row.fullName}
-            </div>
-            {row.email && <div className="text-xs text-muted-foreground">{row.email}</div>}
-          </div>
+          {row.email && <div className="text-xs text-muted-foreground">{row.email}</div>}
         </div>
       ),
     },

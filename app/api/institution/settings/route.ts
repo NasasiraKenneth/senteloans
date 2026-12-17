@@ -5,6 +5,12 @@ import { runWithAuth } from "@/lib/db"
 import { apiLog, getApiPath } from "@/lib/api/api-log"
 import { DEFAULT_CURRENCY_IN_WORDS } from "@/lib/invoices/utils"
 import { hasPermissions } from "@/lib/api/rbac"
+import {
+  normalizeAccentColor,
+  normalizeThemeMode,
+  type BranchConfigAccentColor,
+  type BranchConfigThemeMode,
+} from "@/lib/institution-branch-config"
 
 const readNumber = (obj: Record<string, unknown>, ...keys: string[]): number | undefined => {
   for (const key of keys) {
@@ -190,6 +196,12 @@ export async function GET(req: Request) {
         financialYear: readString(cfg, "financial_year") || "",
         financialYearStart: readDateString(cfg, "financial_year_start") || "",
         financialYearEnd: readDateString(cfg, "financial_year_end") || "",
+        appearance: {
+          themeMode: normalizeThemeMode(cfg.theme_mode, "light"),
+          accentColor: normalizeAccentColor(cfg.accent_color, "orange"),
+          compactTables: toFlag(cfg.compact_tables, false),
+          reducedMotion: toFlag(cfg.reduced_motion, false),
+        },
       },
     }
     apiLog("info", "institution.settings.success", { method: "GET", apiPath, status: 200, authUserId: session.user.authUserId })
@@ -239,6 +251,12 @@ export async function PUT(req: Request) {
         financialYear?: string
         financialYearStart?: string
         financialYearEnd?: string
+        appearance?: {
+          themeMode?: BranchConfigThemeMode
+          accentColor?: BranchConfigAccentColor
+          compactTables?: boolean
+          reducedMotion?: boolean
+        }
       }
     }
     const payload = body?.config || {}
@@ -321,6 +339,21 @@ export async function PUT(req: Request) {
         payload.financialYearEnd !== undefined
           ? (String(payload.financialYearEnd).trim() || null)
           : readDateString(current, "financial_year_end") || null
+
+      const themeMode = normalizeThemeMode(
+        payload.appearance?.themeMode,
+        normalizeThemeMode(current.theme_mode, "light"),
+      )
+      const accentColor = normalizeAccentColor(
+        payload.appearance?.accentColor,
+        normalizeAccentColor(current.accent_color, "orange"),
+      )
+      const compactTables = String(
+        payload.appearance?.compactTables ?? toFlag(current.compact_tables, false),
+      )
+      const reducedMotion = String(
+        payload.appearance?.reducedMotion ?? toFlag(current.reduced_motion, false),
+      )
 
       if (enforcedShares === "true") {
         if (!shareValue || Number.isNaN(shareValue) || shareValue <= 0) throw new Error("share_value_required")
@@ -431,9 +464,13 @@ export async function PUT(req: Request) {
       await client.query(
         `UPDATE config
             SET chats = $2,
+                theme_mode = $3,
+                accent_color = $4,
+                compact_tables = $5,
+                reduced_motion = $6,
                 updated_at = NOW()
           WHERE branch_id = $1`,
-        [profile.branch_id, chats],
+        [profile.branch_id, chats, themeMode, accentColor, compactTables, reducedMotion],
       )
 
       const cfgOut = await client.query(
@@ -490,6 +527,12 @@ export async function PUT(req: Request) {
         financialYear: readString(s2, "financial_year") || "",
         financialYearStart: readDateString(s2, "financial_year_start") || "",
         financialYearEnd: readDateString(s2, "financial_year_end") || "",
+        appearance: {
+          themeMode: normalizeThemeMode(s2.theme_mode, "light"),
+          accentColor: normalizeAccentColor(s2.accent_color, "orange"),
+          compactTables: toFlag(s2.compact_tables, false),
+          reducedMotion: toFlag(s2.reduced_motion, false),
+        },
       },
     }
     apiLog("info", "institution.settings.success", { method: "PUT", apiPath, status: 200, authUserId: session.user.authUserId })

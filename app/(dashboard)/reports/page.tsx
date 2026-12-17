@@ -14,6 +14,7 @@ import {
   ScrollText,
   UserCog,
   Receipt,
+  MailCheck,
 } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { useStaffSession } from "@/components/staff-session-provider"
@@ -50,6 +51,7 @@ const reportLinks = [
   { href: "/reports/sacco-loans", label: "Sacco Loan Reports", icon: ScrollText },
   { href: "/reports/invoices", label: "Invoice Reports", icon: Receipt },
   { href: "/reports/staff-audit", label: "Staff Audit Reports", icon: UserCog },
+  { href: "/reports/channels", label: "Channel Logs", icon: MailCheck },
 ] as const
 
 export default function ReportsPage() {

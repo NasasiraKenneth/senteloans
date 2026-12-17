@@ -16,7 +16,7 @@ export default function LoanDetailsPage({ params }: { params: Promise<{ id: stri
   return (
     <div className="flex items-center justify-center py-16">
       <div className="text-center">
-        <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-[#f08c2b] border-t-transparent" />
+        <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-brand border-t-transparent" />
         <p className="text-muted-foreground text-xs">Redirecting to loan details...</p>
       </div>
     </div>

@@ -579,13 +579,8 @@ export default function SavingsPage() {
       key: "client_name",
       header: "Member Name",
       render: (row) => (
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-brand/10 border-2 border-brand text-brand font-extrabold flex items-center justify-center text-xs flex-shrink-0 shadow-2xs">
-            {getInitials(row.client_name)}
-          </div>
-          <div className="font-semibold text-foreground hover:text-brand transition-colors cursor-pointer">
-            {row.client_name}
-          </div>
+        <div className="font-semibold text-foreground hover:text-brand transition-colors cursor-pointer">
+          {row.client_name}
         </div>
       ),
     },

@@ -58,7 +58,7 @@ function formatDate(iso: string | null): string {
 }
 
 const inputClass = (hasError: boolean = false) =>
-  `w-full px-3 py-2.5 text-sm border rounded-md transition-all duration-200 focus:ring-[1.5px] focus:ring-[#f08c2b] focus:border-transparent focus:outline-none ${
+  `w-full px-3 py-2.5 text-sm border rounded-md transition-all duration-200 focus:ring-[1.5px] focus:ring-brand focus:border-transparent focus:outline-none ${
     hasError ? "border-red-500" : "border-gray-300 hover:border-gray-400"
   }`
 
@@ -297,18 +297,13 @@ export default function SystemUsersView() {
       key: "fullName",
       header: "Administrator",
       render: (row) => (
-        <div className="flex items-center gap-3 py-1">
-          <div className="h-9 w-9 rounded-full bg-[#F08C2B]/15 text-[#F08C2B] border border-[#F08C2B]/30 flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
-            {getInitials(row.fullName)}
+        <div className="py-1">
+          <div className="font-semibold text-foreground text-sm flex items-center gap-1.5">
+            {row.fullName}
           </div>
-          <div>
-            <div className="font-semibold text-slate-900 text-sm flex items-center gap-1.5">
-              {row.fullName}
-            </div>
-            <div className="text-xs text-slate-500 font-normal flex items-center gap-1 mt-0.5">
-              <Mail className="h-3 w-3 text-slate-400" />
-              {row.email}
-            </div>
+          <div className="text-xs text-muted-foreground font-normal flex items-center gap-1 mt-0.5">
+            <Mail className="h-3 w-3 text-muted-foreground" />
+            {row.email}
           </div>
         </div>
       ),
@@ -329,9 +324,9 @@ export default function SystemUsersView() {
       render: () => (
         <Badge
           variant="outline"
-          className="border-[#F08C2B]/40 bg-[#F08C2B]/10 text-[#F08C2B] font-semibold text-[11px] gap-1 px-2.5 py-0.5 rounded-full"
+          className="border-brand/40 bg-brand/10 text-brand font-semibold text-[11px] gap-1 px-2.5 py-0.5 rounded-full"
         >
-          <ShieldCheck className="h-3.5 w-3.5 text-[#F08C2B]" />
+          <ShieldCheck className="h-3.5 w-3.5 text-brand" />
           System Admin
         </Badge>
       ),
@@ -384,7 +379,7 @@ export default function SystemUsersView() {
               variant="ghost"
               size="icon"
               onClick={() => handleOpenEditModal(row)}
-              className="h-8 w-8 text-slate-600 hover:text-[#F08C2B] hover:bg-[#F08C2B]/10 rounded-lg cursor-pointer"
+              className="h-8 w-8 text-slate-600 hover:text-brand hover:bg-brand/10 rounded-lg cursor-pointer"
             >
               <Pencil className="h-4 w-4" />
             </Button>
@@ -400,7 +395,7 @@ export default function SystemUsersView() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-[#F08C2B]/10 text-[#F08C2B] border border-[#F08C2B]/20">
+            <div className="p-2 rounded-xl bg-brand/10 text-brand border border-brand/20">
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div>
@@ -415,7 +410,7 @@ export default function SystemUsersView() {
         <div className="flex items-center gap-2">
           <Button
             onClick={() => setIsAddOpen(true)}
-            className="gap-2 bg-[#F08C2B] hover:bg-[#d97706] text-white font-semibold rounded-xl shadow-2xs cursor-pointer text-xs px-3.5 py-2"
+            className="gap-2 bg-brand hover:bg-brand-700 text-brand-foreground font-semibold rounded-xl shadow-2xs cursor-pointer text-xs px-3.5 py-2"
           >
             <Plus className="h-4 w-4" />
             Add System Admin
@@ -425,12 +420,12 @@ export default function SystemUsersView() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="border border-slate-200 border-t-2 border-t-[#F08C2B] bg-white shadow-2xs rounded-2xl transition-all hover:border-slate-300">
+        <Card className="border border-border border-t-2 border-t-brand bg-card shadow-2xs rounded-2xl transition-all hover:border-slate-300">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Total System Admins
             </CardTitle>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#F08C2B]/20 bg-[#F08C2B]/10 text-[#F08C2B]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-brand/20 bg-brand/10 text-brand">
               <Users className="h-4 w-4" />
             </div>
           </CardHeader>
@@ -519,7 +514,7 @@ export default function SystemUsersView() {
             >
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-[#F08C2B]/10 text-[#F08C2B] border border-[#F08C2B]/20">
+                  <div className="p-2 rounded-xl bg-brand/10 text-brand border border-brand/20">
                     <ShieldCheck className="h-5 w-5" />
                   </div>
                   <div>
@@ -666,7 +661,7 @@ export default function SystemUsersView() {
                   <button
                     type="submit"
                     disabled={addLoading}
-                    className="bg-[#f08c2b] hover:bg-[#d97706] text-white font-medium px-4 py-2 text-sm rounded-md shadow-sm transition-colors cursor-pointer flex items-center gap-2"
+                    className="bg-brand hover:bg-brand-700 text-brand-foreground font-medium px-4 py-2 text-sm rounded-md shadow-sm transition-colors cursor-pointer flex items-center gap-2"
                   >
                     {addLoading ? (
                       <>
@@ -704,7 +699,7 @@ export default function SystemUsersView() {
             >
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-[#F08C2B]/10 text-[#F08C2B] border border-[#F08C2B]/20">
+                  <div className="p-2 rounded-xl bg-brand/10 text-brand border border-brand/20">
                     <Pencil className="h-5 w-5" />
                   </div>
                   <div>
@@ -866,7 +861,7 @@ export default function SystemUsersView() {
                   <button
                     type="submit"
                     disabled={editLoading}
-                    className="bg-[#f08c2b] hover:bg-[#d97706] text-white font-medium px-4 py-2 text-sm rounded-md shadow-sm transition-colors cursor-pointer flex items-center gap-2"
+                    className="bg-brand hover:bg-brand-700 text-brand-foreground font-medium px-4 py-2 text-sm rounded-md shadow-sm transition-colors cursor-pointer flex items-center gap-2"
                   >
                     {editLoading ? (
                       <>

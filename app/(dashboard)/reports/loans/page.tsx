@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { PageLoader } from "@/components/page-loader";
 
 import {
   Card,
@@ -61,7 +62,7 @@ const ACTIVE_LIKE = new Set([
 ]);
 
 const filterInputClass = (hasError = false) =>
-  `w-full px-3 py-2.5 text-sm border rounded-md transition-all duration-200 focus:ring-[1.5px] focus:ring-[#f08c2b] focus:border-transparent focus:outline-none ${
+  `w-full px-3 py-2.5 text-sm border rounded-md transition-all duration-200 focus:ring-[1.5px] focus:ring-brand focus:border-transparent focus:outline-none ${
     hasError ? "border-red-500" : "border-gray-300 hover:border-gray-400"
   }`;
 
@@ -761,12 +762,12 @@ export default function LoanReportsPage() {
     <div className="animate-in fade-in duration-300">
       {/* Premium hero */}
       <div className="relative mb-8 overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0f0f12]/[0.04] via-[#f08c2b]/[0.08] to-transparent" />
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#f08c2b]/10 blur-3xl" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-foreground/[0.04] via-brand/[0.08] to-transparent" />
+        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand/10 blur-3xl" />
         <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#0f0f12] px-2.5 py-0.5 text-xs font-semibold text-[#f08c2b]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#f08c2b]" />
+            <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#0f0f12] px-2.5 py-0.5 text-xs font-semibold text-brand">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand" />
               Portfolio intelligence
             </span>
             <h1 className="text-3xl font-extrabold tracking-tight text-foreground">Loan reports</h1>
@@ -774,29 +775,24 @@ export default function LoanReportsPage() {
               Track collections, monitor risk, and export executive summaries — all filtered to your branch scope.
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-3 rounded-xl border border-[#f08c2b]/20 bg-[#f08c2b]/5 px-4 py-3">
+          <div className="flex shrink-0 items-center gap-3 rounded-xl border border-brand/20 bg-brand/5 px-4 py-3">
             <div className="text-right">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Book size</p>
               <p className="text-xl font-extrabold tabular-nums text-[#0f0f12]">
                 {loading ? "—" : totalFromApi.toLocaleString()}
               </p>
             </div>
-            <div className="h-10 w-px bg-[#f08c2b]/30" />
+            <div className="h-10 w-px bg-brand/30" />
             <div className="text-right">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Currency</p>
-              <p className="text-xl font-extrabold text-[#f08c2b]">{currency}</p>
+              <p className="text-xl font-extrabold text-brand">{currency}</p>
             </div>
           </div>
         </div>
       </div>
 
       {loading && items.length === 0 ? (
-        <div className="flex min-h-[50vh] w-full items-center justify-center">
-          <div className="text-center">
-            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-[#f08c2b]" />
-            <p className="text-muted-foreground">Loading loan reports…</p>
-          </div>
-        </div>
+        <PageLoader message="Loading loan reports…" className="min-h-[50vh]" />
       ) : (
         <>
           <LoanReportAnalytics
@@ -856,7 +852,7 @@ export default function LoanReportsPage() {
                         checked={overdueOnly}
                         onChange={(e) => setOverdueOnly(e.target.checked)}
                       />
-                      <div className="h-5 w-9 rounded-full bg-gray-300 transition-colors peer-checked:bg-[#f08c2b]" />
+                      <div className="h-5 w-9 rounded-full bg-gray-300 transition-colors peer-checked:bg-brand" />
                       <div className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4" />
                     </div>
                     <span className="text-sm text-gray-700">Overdue only</span>

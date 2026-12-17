@@ -184,8 +184,8 @@ export default function FinancesPage() {
           >
             <motion.div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <motion.div className="flex items-center gap-4">
-                <motion.div className="rounded-xl border border-[#f08c2b]/15 bg-gradient-to-br from-[#f08c2b]/15 to-[#f08c2b]/5 p-3 shadow-[0_4px_12px_rgba(240,140,43,0.08)]">
-                  <CurrentTabIcon className="h-7 w-7 text-[#f08c2b]" />
+                <motion.div className="rounded-xl border border-brand/15 bg-gradient-to-br from-brand/15 to-brand/5 p-3 shadow-[0_4px_12px_rgba(240,140,43,0.08)]">
+                  <CurrentTabIcon className="h-7 w-7 text-brand" />
                 </motion.div>
                 <motion.div>
                   <h2 className="mb-1 text-2xl font-bold text-gray-900">{active.title}</h2>
@@ -199,7 +199,7 @@ export default function FinancesPage() {
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={openAddModal}
-                  className="flex items-center rounded-lg border border-[#f08c2b] bg-gradient-to-br from-[#f08c2b]/15 to-[#f08c2b]/5 px-5 py-2.5 text-sm font-semibold text-[#f08c2b] shadow-md transition-colors hover:border-black hover:text-black"
+                  className="flex items-center rounded-lg border border-brand bg-gradient-to-br from-brand/15 to-brand/5 px-5 py-2.5 text-sm font-semibold text-brand shadow-md transition-colors hover:border-black hover:text-black"
                 >
                   <Plus className="mr-2 h-5 w-5" />
                   {active.addLabel}

@@ -6,6 +6,7 @@ export type EmailAttachmentInput = {
 export type MailgunSendInput = {
   apiKey: string
   domain: string
+  region?: "us" | "eu"
   from: string
   to: string
   subject: string
@@ -53,7 +54,8 @@ export async function sendMailgunMessage(input: MailgunSendInput): Promise<Mailg
       body = form.toString()
     }
 
-    const response = await fetch(`https://api.mailgun.net/v3/${input.domain}/messages`, {
+    const baseHost = input.region === "eu" ? "https://api.eu.mailgun.net" : "https://api.mailgun.net"
+    const response = await fetch(`${baseHost}/v3/${input.domain}/messages`, {
       method: "POST",
       headers,
       body,

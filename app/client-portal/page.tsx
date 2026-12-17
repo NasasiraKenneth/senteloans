@@ -110,8 +110,8 @@ const PieTooltip = ({ active, payload }: any) => {
         className={cn(
           "px-3 py-1.5 rounded-lg text-xs font-bold shadow-md border",
           isPaid
-            ? "bg-[#0f0f12] text-[#f08c2b] border-[#f08c2b]/20"
-            : "bg-[#f08c2b] text-black border-transparent"
+            ? "bg-[#0f0f12] text-brand border-brand/20"
+            : "bg-brand text-black border-transparent"
         )}
       >
         {data.name}: {data.value}%
@@ -307,13 +307,8 @@ export default function ClientPortalPage() {
       key: "memberName",
       header: "Assigned to",
       render: (row: ClientTransaction) => (
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 bg-linear-to-br from-[#f08c2b] to-[#d97b1e] rounded-full flex items-center justify-center text-white text-[11px] font-bold shrink-0 shadow-xs">
-            {clientInitials(row.memberName || currentClient?.fullName || "")}
-          </div>
-          <div className="font-medium text-xs truncate max-w-[130px]">
-            {row.memberName || currentClient?.fullName || "—"}
-          </div>
+        <div className="font-medium text-xs truncate max-w-[160px]">
+          {row.memberName || currentClient?.fullName || "—"}
         </div>
       ),
     },
@@ -329,7 +324,7 @@ export default function ClientPortalPage() {
           "Loan Repayment":
             "bg-purple-100 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-800",
           "Fee Payment":
-            "bg-orange-100 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-800",
+            "bg-brand/15 text-brand border border-brand/25 dark:bg-brand/25 dark:text-brand dark:border-brand/40",
           Transfer: "bg-gray-100 text-gray-700 border border-gray-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
           "Interest Payment":
             "bg-yellow-100 text-yellow-700 border border-yellow-200 dark:bg-yellow-950/40 dark:text-yellow-400 dark:border-yellow-800",
@@ -362,7 +357,7 @@ export default function ClientPortalPage() {
           row.type === "Loan Disbursement" ||
           row.type === "Opening Balance"
         return (
-          <div className={cn("font-semibold text-xs font-mono", isDeposit ? "text-emerald-600 dark:text-emerald-400" : "text-[#f08c2b]")}>
+          <div className={cn("font-semibold text-xs font-mono", isDeposit ? "text-emerald-600 dark:text-emerald-400" : "text-brand")}>
             {formatMoney(Number(row.amount))}
           </div>
         )
@@ -452,7 +447,7 @@ export default function ClientPortalPage() {
     { name: "Paid", value: 68 },
     { name: "Remaining", value: 32 }
   ]
-  const PIE_COLORS = ["#f08c2b", "#1f1f24"]
+  const PIE_COLORS = ["var(--ui-p-600)", "#1f1f24"]
 
   if (isLoading) {
     return (
@@ -489,11 +484,11 @@ export default function ClientPortalPage() {
     >
       {/* Profile header */}
       <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs">
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-r from-[#f08c2b]/10 via-[#f08c2b]/5 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-r from-brand/10 via-brand/5 to-transparent" />
         <div className="relative flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <div className="relative">
-              <div className="absolute -inset-1 rounded-2xl bg-[#f08c2b]/20 blur-md" aria-hidden />
+              <div className="absolute -inset-1 rounded-2xl bg-brand/20 blur-md" aria-hidden />
               <Avatar className="relative h-20 w-20 rounded-2xl ring-2 ring-background shadow-md">
                 {currentClient.avatarUrl ? (
                   <AvatarImage
@@ -502,7 +497,7 @@ export default function ClientPortalPage() {
                     className="object-cover"
                   />
                 ) : null}
-                <AvatarFallback className="rounded-2xl bg-[#f08c2b] text-lg font-bold text-white">
+                <AvatarFallback className="rounded-2xl bg-brand text-lg font-bold text-white">
                   {clientInitials(currentClient.fullName)}
                 </AvatarFallback>
               </Avatar>
@@ -536,7 +531,7 @@ export default function ClientPortalPage() {
 
           <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
             <div className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl border border-border/80 bg-background/80 backdrop-blur-xs shadow-xs">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f08c2b]/10 text-[#f08c2b]">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand/10 text-brand">
                 <Building2 className="h-4 w-4" />
               </div>
               <div className="flex flex-col">
@@ -559,7 +554,7 @@ export default function ClientPortalPage() {
               {showBalance ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
             </Button>
             <Link href="/client-portal/apply-loan">
-              <Button size="sm" className="gap-2 shadow-xs bg-[#f08c2b] text-white hover:bg-[#f08c2b]/90 border-transparent cursor-pointer h-9">
+              <Button size="sm" className="gap-2 shadow-xs bg-brand text-brand-foreground hover:bg-brand/90 border-transparent cursor-pointer h-9">
                 <Plus className="h-4 w-4" />
                 Apply for loan
               </Button>
@@ -628,7 +623,7 @@ export default function ClientPortalPage() {
             <Card className="border-border/80 shadow-xs">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <TrendingUp className="h-4.5 w-4.5 text-[#f08c2b]" />
+                  <TrendingUp className="h-4.5 w-4.5 text-brand" />
                   Savings Growth
                 </CardTitle>
               </CardHeader>
@@ -649,7 +644,7 @@ export default function ClientPortalPage() {
                       <Line
                         type="monotone"
                         dataKey="balance"
-                        stroke="#f08c2b"
+                        stroke="var(--ui-p-600)"
                         strokeWidth={3}
                         dot={{ r: 4, strokeWidth: 1 }}
                         activeDot={{ r: 6 }}
@@ -664,7 +659,7 @@ export default function ClientPortalPage() {
             <Card className="border-border/80 shadow-xs">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <PieChart className="h-4.5 w-4.5 text-[#f08c2b]" />
+                  <PieChart className="h-4.5 w-4.5 text-brand" />
                   Loan Repayment Status
                 </CardTitle>
               </CardHeader>
@@ -730,7 +725,7 @@ export default function ClientPortalPage() {
           <div className="flex justify-center lg:justify-start">
             <Link
               href="/client-portal/profile"
-              className="inline-flex items-center rounded-full border border-border bg-card px-4 py-2 text-sm text-muted-foreground shadow-xs transition-colors hover:border-primary/30 hover:text-[#f08c2b]"
+              className="inline-flex items-center rounded-full border border-border bg-card px-4 py-2 text-sm text-muted-foreground shadow-xs transition-colors hover:border-primary/30 hover:text-brand"
             >
               Manage profile & passport photo
               <ChevronRight className="ml-1 h-4 w-4" />
@@ -750,7 +745,7 @@ export default function ClientPortalPage() {
               <div className="flex items-end justify-between gap-4 lg:flex-col lg:items-end lg:text-right">
                 <div className="lg:w-full">
                   <div className="flex items-center gap-2 text-primary lg:justify-end">
-                    <PiggyBank className="h-4 w-4 text-[#f08c2b]" />
+                    <PiggyBank className="h-4 w-4 text-brand" />
                     <span className="text-xs font-semibold uppercase tracking-wider">Savings accounts</span>
                   </div>
                   <h2 className="mt-1 text-lg font-semibold text-foreground">
@@ -832,7 +827,7 @@ function DashboardCalendar() {
   return (
     <Card className="overflow-hidden border-border/80 shadow-xs bg-card">
       <CardHeader className="border-b border-border/60 bg-muted/20 pb-3 flex flex-row items-center gap-2">
-        <CalendarClock className="h-4.5 w-4.5 text-[#f08c2b]" />
+        <CalendarClock className="h-4.5 w-4.5 text-brand" />
         <CardTitle className="text-sm font-semibold">Payment Calendar</CardTitle>
       </CardHeader>
       <CardContent className="p-4 space-y-4">
@@ -866,8 +861,8 @@ function DashboardCalendar() {
                 type="button"
                 className={cn(
                   "relative flex flex-col items-center justify-center py-1.5 rounded-lg transition-colors font-medium outline-hidden h-8 w-8 mx-auto cursor-pointer",
-                  isToday && "bg-muted font-bold text-[#f08c2b]",
-                  isSelected && !isToday && "bg-[#f08c2b]/15 text-[#f08c2b]",
+                  isToday && "bg-muted font-bold text-brand",
+                  isSelected && !isToday && "bg-brand/15 text-brand",
                   !isSelected && !isToday && "hover:bg-muted/40"
                 )}
               >
@@ -879,7 +874,7 @@ function DashboardCalendar() {
                         key={evIdx}
                         className={cn(
                           "h-1 w-1 rounded-full",
-                          ev.type === "repayment" && "bg-[#f08c2b]",
+                          ev.type === "repayment" && "bg-brand",
                           ev.type === "saving" && "bg-blue-500",
                           ev.type === "maturity" && "bg-red-500"
                         )}
@@ -904,7 +899,7 @@ function DashboardCalendar() {
                   <div
                     className={cn(
                       "w-1 rounded-full shrink-0",
-                      ev.type === "repayment" && "bg-[#f08c2b]",
+                      ev.type === "repayment" && "bg-brand",
                       ev.type === "saving" && "bg-blue-500",
                       ev.type === "maturity" && "bg-red-500"
                     )}

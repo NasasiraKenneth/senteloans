@@ -83,13 +83,13 @@ export default async function AdminDashboard() {
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 rounded-2xl text-white shadow-md border border-slate-800">
         <div className="flex items-center gap-3.5">
-          <div className="p-3 rounded-2xl bg-[#F08C2B]/20 text-[#F08C2B] border border-[#F08C2B]/30 shrink-0">
+          <div className="p-3 rounded-2xl bg-brand/20 text-brand border border-brand/30 shrink-0">
             <ShieldCheck className="h-7 w-7" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold tracking-tight text-white">System Admin Overview</h1>
-              <Badge variant="outline" className="border-[#F08C2B]/40 bg-[#F08C2B]/10 text-[#F08C2B] font-semibold text-xs px-2.5 py-0.5 rounded-full">
+              <Badge variant="outline" className="border-brand/40 bg-brand/10 text-brand font-semibold text-xs px-2.5 py-0.5 rounded-full">
                 Global Super Admin
               </Badge>
             </div>
@@ -101,14 +101,14 @@ export default async function AdminDashboard() {
 
         <div className="flex items-center gap-2 shrink-0">
           <Link href="/admin/institutions">
-            <Button className="bg-[#F08C2B] hover:bg-[#d97706] text-white font-semibold rounded-xl text-xs px-4 py-2 gap-2 cursor-pointer shadow-sm">
+            <Button className="bg-brand hover:bg-brand-700 text-brand-foreground font-semibold rounded-xl text-xs px-4 py-2 gap-2 cursor-pointer shadow-sm">
               <Building2 className="h-4 w-4" />
               Manage Institutions
             </Button>
           </Link>
           <Link href="/admin/users">
             <Button variant="outline" className="border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700 hover:text-white rounded-xl text-xs px-3.5 py-2 gap-2 cursor-pointer">
-              <Users className="h-4 w-4 text-[#F08C2B]" />
+              <Users className="h-4 w-4 text-brand" />
               System Admins
             </Button>
           </Link>
@@ -118,12 +118,12 @@ export default async function AdminDashboard() {
       {/* Metric Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Institutions */}
-        <Card className="border border-slate-200 border-t-2 border-t-[#F08C2B] bg-white shadow-2xs rounded-2xl transition-all hover:border-slate-300">
+        <Card className="border border-border border-t-2 border-t-brand bg-card shadow-2xs rounded-2xl transition-all hover:border-slate-300">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Registered Institutions
             </CardTitle>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#F08C2B]/20 bg-[#F08C2B]/10 text-[#F08C2B]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-brand/20 bg-brand/10 text-brand">
               <Building2 className="h-4 w-4" />
             </div>
           </CardHeader>
@@ -205,7 +205,7 @@ export default async function AdminDashboard() {
               </p>
             </div>
             <Link href="/admin/institutions">
-              <Button variant="ghost" size="sm" className="text-xs font-semibold text-[#F08C2B] hover:text-[#d97706] hover:bg-[#F08C2B]/10 gap-1.5 rounded-xl cursor-pointer">
+              <Button variant="ghost" size="sm" className="text-xs font-semibold text-brand hover:text-brand-700 hover:bg-brand/10 gap-1.5 rounded-xl cursor-pointer">
                 View All <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
@@ -219,7 +219,7 @@ export default async function AdminDashboard() {
                   return (
                     <div key={inst.id} className="flex items-center justify-between py-3.5 hover:bg-slate-50/80 px-2 rounded-xl transition-colors">
                       <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-xl bg-[#F08C2B]/15 text-[#F08C2B] border border-[#F08C2B]/30 flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+                        <div className="h-10 w-10 rounded-xl bg-brand/15 text-brand border border-brand/30 flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
                           {getInitials(inst.name)}
                         </div>
                         <div>
@@ -259,7 +259,7 @@ export default async function AdminDashboard() {
           <div>
             <CardHeader className="pb-4 border-b border-slate-100">
               <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[#F08C2B]" />
+                <Layers className="h-4 w-4 text-brand" />
                 Institution Classification
               </CardTitle>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -272,13 +272,13 @@ export default async function AdminDashboard() {
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-xs">
                   <span className="font-semibold text-slate-700 flex items-center gap-1.5">
-                    <Landmark className="h-3.5 w-3.5 text-[#F08C2B]" /> SACCOs
+                    <Landmark className="h-3.5 w-3.5 text-brand" /> SACCOs
                   </span>
                   <span className="font-bold text-slate-900">{saccoCount} ({saccoPercent}%)</span>
                 </div>
                 <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                   <div
-                    className="bg-[#F08C2B] h-2 rounded-full transition-all duration-500"
+                    className="bg-brand h-2 rounded-full transition-all duration-500"
                     style={{ width: `${saccoPercent}%` }}
                   />
                 </div>

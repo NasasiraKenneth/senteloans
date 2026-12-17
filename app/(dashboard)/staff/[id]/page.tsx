@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { PageLoader } from "@/components/page-loader"
 import {
   ArrowLeft,
   Calendar,
@@ -22,8 +23,9 @@ type StaffDetail = {
   email: string
   phone_number: string | null
   branch_name: string | null
-  role: string
-  role_id: string
+  role?: string | null
+  role_name?: string | null
+  role_id: string | null
   status: string
   joined_at: string | null
   last_login: string | null
@@ -31,8 +33,10 @@ type StaffDetail = {
   username: string | null
 }
 
-function formatRole(role: string): string {
-  switch (role) {
+function formatRole(role?: string | null): string {
+  const value = String(role || "").trim()
+  if (!value) return "—"
+  switch (value.toLowerCase()) {
     case "institution_admin":
       return "Admin"
     case "super_admin":
@@ -44,7 +48,7 @@ function formatRole(role: string): string {
     case "teller":
       return "Teller"
     default:
-      return role.replace(/_/g, " ")
+      return value.replace(/_/g, " ")
   }
 }
 
@@ -115,11 +119,7 @@ export default function StaffDetailPage() {
   }, [staffId])
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#f08c2b]" />
-      </div>
-    )
+    return <PageLoader message="Loading staff details…" />
   }
 
   if (error || !staff) {
@@ -163,7 +163,7 @@ export default function StaffDetailPage() {
             </div>
           </div>
           {canEdit ? (
-            <Button className="hover:bg-black/70 hover:text-[#f08c2b]" onClick={() => setIsEditOpen(true)}>
+            <Button className="bg-brand text-brand-foreground hover:bg-brand-700" onClick={() => setIsEditOpen(true)}>
               Edit Staff
             </Button>
           ) : null}
@@ -173,7 +173,7 @@ export default function StaffDetailPage() {
           <Card className="md:col-span-1">
             <CardContent className="pt-6 flex flex-col items-center text-center gap-4">
               <div className="w-20 h-20 bg-linear-to-br from-black/80 to-black/50 rounded-full flex items-center justify-center">
-                <span className="text-[#f08c2b] text-2xl font-semibold">{getInitials(staff.full_name)}</span>
+                <span className="text-brand text-2xl font-semibold">{getInitials(staff.full_name)}</span>
               </div>
               <div>
                 <p className="font-semibold text-lg">{staff.full_name}</p>
@@ -194,7 +194,7 @@ export default function StaffDetailPage() {
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <DetailRow icon={<Mail className="h-4 w-4" />} label="Email" value={staff.email} />
               <DetailRow icon={<Phone className="h-4 w-4" />} label="Phone" value={staff.phone_number || "—"} />
-              <DetailRow icon={<ShieldCheck className="h-4 w-4" />} label="Role" value={formatRole(staff.role)} />
+              <DetailRow icon={<ShieldCheck className="h-4 w-4" />} label="Role" value={formatRole(staff.role_name ?? staff.role)} />
               <DetailRow icon={<User className="h-4 w-4" />} label="Branch" value={staff.branch_name || "—"} />
               <DetailRow icon={<Calendar className="h-4 w-4" />} label="Joined" value={formatDate(staff.joined_at || staff.created_at)} />
               <DetailRow icon={<Clock className="h-4 w-4" />} label="Last login" value={timeAgo(staff.last_login)} />
@@ -226,11 +226,11 @@ function DetailRow({
   value: string
 }) {
   return (
-    <div className="flex items-start gap-3 rounded-lg border p-3">
-      <span className="text-gray-400 mt-0.5">{icon}</span>
+    <div className="flex items-start gap-3 rounded-lg border border-border p-3">
+      <span className="text-muted-foreground mt-0.5">{icon}</span>
       <div>
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-sm font-medium text-gray-900">{value}</p>
+        <p className="text-sm font-medium text-foreground">{value}</p>
       </div>
     </div>
   )

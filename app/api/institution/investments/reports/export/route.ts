@@ -286,7 +286,7 @@ export async function GET(req: Request) {
       return { title, sheets }
     })
 
-    if (result && "error" in result) {
+    if (result && "error" in result && typeof result.error === "string") {
       const statusCode =
         result.error === "user_not_linked" || result.error.startsWith("missing_permission:") ? 403 : 400
       return NextResponse.json({ error: result.error }, { status: statusCode })

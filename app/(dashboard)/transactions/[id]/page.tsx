@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ArrowLeft, Calendar, CreditCard, User, Receipt, Hash, CheckCircle2, AlertTriangle, Download } from "lucide-react"
 import { useToast } from "@/components/ui/toast"
+import { PageLoader } from "@/components/page-loader"
 import { formatCurrency } from "@/lib/format-currency"
 
 export default function TransactionDetailPage() {
@@ -177,16 +178,7 @@ export default function TransactionDetailPage() {
   }
 
   if (loading) {
-    return (
-      <>
-        <div className="flex min-h-[70vh] w-full items-center justify-center">
-          <div className="text-center">
-            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
-            <p className="text-muted-foreground">Loading transaction details...</p>
-          </div>
-        </div>
-      </>
-    )
+    return <PageLoader message="Loading transaction details…" />
   }
 
   if (error || !tx) {

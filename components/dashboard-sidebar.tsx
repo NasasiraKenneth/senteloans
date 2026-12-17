@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useLayoutEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
 import Link from "next/link"
 import { InstitutionLogo } from "@/components/institution-logo"
@@ -30,6 +30,14 @@ import { signOut } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { useStaffSession } from "@/components/staff-session-provider"
 import { readClientTerminology, readInstitutionConfigModuleEnabled } from "@/lib/institution-branch-config"
+import {
+  DEFAULT_NAV_PERMISSIONS,
+  NAV_PERMISSIONS_UPDATED_EVENT,
+  getCachedNavPermissions,
+  normalizeNavPermissions,
+  setCachedNavPermissions,
+  type NavPermissions,
+} from "@/lib/dashboard/nav-permissions"
 
 interface NavItem {
   name: string
@@ -43,46 +51,16 @@ interface NavSection {
   items: NavItem[]
 }
 
-type NavPermissions = {
-  viewStaff: boolean
-  viewMembers: boolean
-  viewThirdPartyAgents: boolean
-  viewLoans: boolean
-  viewSaccoLoans: boolean
-  viewLoanProducts: boolean
-  viewSavings: boolean
-  viewInvestments: boolean
-  viewInvestmentReports: boolean
-  viewTransactions: boolean
-  viewInvoices: boolean
-  viewFinances: boolean
-  viewExpenses: boolean
-  viewReports: boolean
-  viewSettings: boolean
-}
-
-const DEFAULT_NAV_PERMISSIONS: NavPermissions = {
-  viewStaff: false,
-  viewMembers: false,
-  viewThirdPartyAgents: false,
-  viewLoans: false,
-  viewSaccoLoans: false,
-  viewLoanProducts: false,
-  viewSavings: false,
-  viewInvestments: false,
-  viewInvestmentReports: false,
-  viewTransactions: false,
-  viewInvoices: false,
-  viewFinances: false,
-  viewExpenses: false,
-  viewReports: false,
-  viewSettings: false,
-}
-
-export function DashboardSidebar() {
+export function DashboardSidebar({
+  initialNavPermissions = null,
+}: {
+  initialNavPermissions?: NavPermissions | null
+}) {
   const [collapsed, setCollapsed] = useState(false)
   const [expandedMenus, setExpandedMenus] = useState<string[]>([])
-  const [navPermissions, setNavPermissions] = useState<NavPermissions>(DEFAULT_NAV_PERMISSIONS)
+  const [navPermissions, setNavPermissions] = useState<NavPermissions>(
+    () => initialNavPermissions ?? DEFAULT_NAV_PERMISSIONS,
+  )
   const { session } = useStaffSession()
   const pathname = usePathname()
   const router = useRouter()
@@ -114,40 +92,48 @@ export function DashboardSidebar() {
     if (pathname.startsWith("/loans") || pathname.startsWith("/loan-products") || pathname.startsWith("/sacco-loans")) {
       setExpandedMenus((prev) => (prev.includes("Loans") ? prev : [...prev, "Loans"]))
     }
+    if (pathname.startsWith("/savings")) {
+      setExpandedMenus((prev) => (prev.includes("Savings") ? prev : [...prev, "Savings"]))
+    }
     if (pathname.startsWith("/investments") || pathname.startsWith("/investment-reports")) {
       setExpandedMenus((prev) => (prev.includes("Investments") ? prev : [...prev, "Investments"]))
     }
   }, [pathname])
 
+  useLayoutEffect(() => {
+    const uid = session?.userId
+    if (initialNavPermissions) {
+      setNavPermissions(initialNavPermissions)
+      if (uid) setCachedNavPermissions(uid, initialNavPermissions)
+      return
+    }
+    const cached = getCachedNavPermissions(uid)
+    if (cached) setNavPermissions(cached)
+  }, [initialNavPermissions, session?.userId])
+
   useEffect(() => {
     let cancelled = false
-    fetch("/api/institution/navigation/permissions", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body) => {
-        if (cancelled || !body?.permissions) return
-        setNavPermissions({
-          viewStaff: !!body.permissions.viewStaff,
-          viewMembers: !!body.permissions.viewMembers,
-          viewThirdPartyAgents: !!body.permissions.viewThirdPartyAgents,
-          viewLoans: !!body.permissions.viewLoans,
-          viewSaccoLoans: !!body.permissions.viewSaccoLoans,
-          viewLoanProducts: !!body.permissions.viewLoanProducts,
-          viewSavings: !!body.permissions.viewSavings,
-          viewInvestments: !!body.permissions.viewInvestments,
-          viewInvestmentReports: !!body.permissions.viewInvestmentReports,
-          viewTransactions: !!body.permissions.viewTransactions,
-          viewInvoices: !!body.permissions.viewInvoices,
-          viewFinances: !!body.permissions.viewFinances,
-          viewExpenses: !!body.permissions.viewExpenses,
-          viewReports: !!body.permissions.viewReports,
-          viewSettings: !!body.permissions.viewSettings,
+    const uid = session?.userId
+
+    const fetchNavPermissions = () => {
+      fetch("/api/institution/navigation/permissions", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((body) => {
+          if (cancelled || !body?.permissions) return
+          const next = normalizeNavPermissions(body.permissions)
+          setNavPermissions(next)
+          if (uid) setCachedNavPermissions(uid, next)
         })
-      })
-      .catch(() => {})
+        .catch(() => {})
+    }
+
+    fetchNavPermissions()
+    window.addEventListener(NAV_PERMISSIONS_UPDATED_EVENT, fetchNavPermissions)
     return () => {
       cancelled = true
+      window.removeEventListener(NAV_PERMISSIONS_UPDATED_EVENT, fetchNavPermissions)
     }
-  }, [])
+  }, [session?.userId, session?.activeRole])
 
   const getSections = (): NavSection[] => {
     const config = session?.institution?.config
@@ -174,8 +160,18 @@ export function DashboardSidebar() {
         submenu: loanSubmenu,
       })
     }
-    if ((!session?.institution || savingsEnabled) && navPermissions.viewSavings) {
-      financeItems.push({ name: "Savings", href: "/savings", icon: PiggyBank })
+    const savingsSubmenu = [
+      navPermissions.viewSavings ? { name: "Savings Accounts", href: "/savings" } : null,
+      navPermissions.viewSavingsAccountTypes ? { name: "Account Types", href: "/savings/account-types" } : null,
+    ].filter(Boolean) as { name: string; href: string }[]
+
+    if ((!session?.institution || savingsEnabled) && savingsSubmenu.length > 0) {
+      financeItems.push({
+        name: "Savings",
+        href: savingsSubmenu[0].href,
+        icon: PiggyBank,
+        submenu: savingsSubmenu,
+      })
     }
     if (navPermissions.viewInvestments) {
       financeItems.push({ name: "Investments", href: "/investments", icon: TrendingUp })
@@ -188,19 +184,20 @@ export function DashboardSidebar() {
     }
 
     const reportsSubmenu = [
-      navPermissions.viewLoans ? { name: "Loan Reports", href: "/reports/loans" } : null,
-      (!session?.institution || savingsEnabled) && navPermissions.viewSavings
+      navPermissions.viewLoanReports ? { name: "Loan Reports", href: "/reports/loans" } : null,
+      (!session?.institution || savingsEnabled) && navPermissions.viewSavingsReports
         ? { name: "Savings Reports", href: "/reports/savings" }
         : null,
-      (!session?.institution || sharesEnabled) && navPermissions.viewReports
+      (!session?.institution || sharesEnabled) && navPermissions.viewShareReports
         ? { name: "Share Reports", href: "/reports/shares" }
         : null,
-      navPermissions.viewReports ? { name: "Statements", href: "/reports/statements" } : null,
-      navPermissions.viewSaccoLoans ? { name: "Sacco Loan Reports", href: "/reports/sacco-loans" } : null,
-      navPermissions.viewInvoices ? { name: "Invoice Reports", href: "/reports/invoices" } : null,
-      navPermissions.viewStaff ? { name: "Staff Audit Reports", href: "/reports/staff-audit" } : null,
-      navPermissions.viewFinances ? { name: "Financial Reports", href: "/reports/financial" } : null,
-      navPermissions.viewFinances ? { name: "Treasury Reports", href: "/reports/treasury" } : null,
+      navPermissions.viewStatementReports ? { name: "Statements", href: "/reports/statements" } : null,
+      navPermissions.viewSaccoLoanReports ? { name: "Sacco Loan Reports", href: "/reports/sacco-loans" } : null,
+      navPermissions.viewInvoiceReports ? { name: "Invoice Reports", href: "/reports/invoices" } : null,
+      navPermissions.viewStaffAuditReports ? { name: "Staff Audit Reports", href: "/reports/staff-audit" } : null,
+      navPermissions.viewFinancialReports ? { name: "Financial Reports", href: "/reports/financial" } : null,
+      navPermissions.viewTreasuryReports ? { name: "Treasury Reports", href: "/reports/treasury" } : null,
+      navPermissions.viewChannelReports ? { name: "Channel Logs", href: "/reports/channels" } : null,
     ].filter(Boolean) as { name: string; href: string }[]
 
     const peopleItems = [
@@ -214,12 +211,13 @@ export function DashboardSidebar() {
       navPermissions.viewExpenses ? { name: "Expenses", href: "/expenses", icon: ReceiptText } : null,
     ].filter(Boolean) as NavItem[]
 
-    const sections: NavSection[] = [
-      {
+    const sections: NavSection[] = []
+    if (navPermissions.viewDashboard) {
+      sections.push({
         label: null,
         items: [{ name: "Dashboard", href: "/dashboard", icon: BarChart3 }],
-      },
-    ]
+      })
+    }
 
     if (peopleItems.length > 0) {
       sections.push({ label: "People", items: peopleItems })
@@ -470,7 +468,15 @@ export function DashboardSidebar() {
                         <div className="overflow-hidden">
                           <div className="ml-[22px] mt-1 space-y-0.5 border-l border-gray-200 dark:border-white/10 pl-5 pb-1">
                             {item.submenu!.map((subItem, subIdx) => {
-                              const subActive = pathname === subItem.href || pathname.startsWith(subItem.href + "/")
+                              const hasMoreSpecificSiblingMatch = item.submenu!.some(
+                                (other) =>
+                                  other.href !== subItem.href &&
+                                  other.href.startsWith(subItem.href + "/") &&
+                                  (pathname === other.href || pathname.startsWith(other.href + "/")),
+                              )
+                              const subActive =
+                                !hasMoreSpecificSiblingMatch &&
+                                (pathname === subItem.href || pathname.startsWith(subItem.href + "/"))
                               return (
                                 <Link
                                   key={subItem.name}

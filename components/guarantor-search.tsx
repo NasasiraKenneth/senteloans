@@ -32,7 +32,7 @@ export function GuarantorSearch({
   const [searchResults, setSearchResults] = useState<Guarantor[]>([])
   const [isSearching, setIsSearching] = useState(false)
   const [showResults, setShowResults] = useState(false)
-  const searchTimeoutRef = useRef<NodeJS.Timeout>()
+  const searchTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined)
   const containerRef = useRef<HTMLDivElement>(null)
 
   // Close dropdown when clicking outside

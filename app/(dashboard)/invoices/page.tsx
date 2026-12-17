@@ -544,8 +544,8 @@ export default function InvoicesPage() {
       render: (row) => (
         <div className="flex items-center space-x-3">
           <div className="flex-shrink-0">
-            <div className="w-8 h-8 bg-[#f7e6d3] rounded-full flex items-center justify-center">
-              <FileText className="w-4 h-4 text-[#f08c2b]" />
+            <div className="w-8 h-8 bg-brand/15 rounded-full flex items-center justify-center">
+              <FileText className="w-4 h-4 text-brand" />
             </div>
           </div>
           <div className="font-medium">{row.invoice_number}</div>
@@ -556,16 +556,7 @@ export default function InvoicesPage() {
       key: "client_name",
       header: "Assigned To",
       render: (row) => (
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-linear-to-br from-primary/80 to-primary rounded-full flex items-center justify-center">
-            <span className="text-white text-xs font-semibold">
-              {getInitials(row.client_name)}
-            </span>
-          </div>
-          <div>
-            <div className="font-medium text-gray-900">{row.client_name}</div>
-          </div>
-        </div>
+        <div className="font-medium text-foreground">{row.client_name}</div>
       ),
     },
     {
@@ -618,16 +609,9 @@ export default function InvoicesPage() {
       header: "Created By",
       render: (row) =>
         row.staff_name ? (
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-linear-to-br from-black/80 to-black/50 rounded-full flex items-center justify-center">
-              <span className="text-[#f08c2b] text-xs font-semibold">
-                {getInitials(row.staff_name)}
-              </span>
-            </div>
-            <div className="text-sm text-gray-700">{row.staff_name}</div>
-          </div>
+          <div className="text-sm text-foreground/80">{row.staff_name}</div>
         ) : (
-          <span className="flex text-sm text-gray-700 justify-center ">-</span>
+          <span className="flex text-sm text-muted-foreground justify-center">-</span>
         ),
     },
     {
@@ -815,7 +799,7 @@ export default function InvoicesPage() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <DollarSign className="h-4 w-4 text-[#f08c2b]" />
+              <DollarSign className="h-4 w-4 text-brand" />
               Invoice portfolio
             </div>
           </CardContent>

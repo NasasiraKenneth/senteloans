@@ -348,7 +348,7 @@ export default function MemberSharesPage() {
           const badgeClass = isCancelled
             ? "bg-zinc-100 text-zinc-500 border-zinc-200 dark:bg-zinc-800/60 dark:text-zinc-400"
             : acq === "purchase"
-              ? "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300"
+              ? "bg-brand/10 text-brand border-brand/25 dark:bg-brand/40 dark:text-brand"
               : acq === "transfer_in"
                 ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300"
                 : acq === "transfer_out"
@@ -410,7 +410,7 @@ export default function MemberSharesPage() {
                   ? "bg-zinc-100 text-zinc-400 line-through dark:bg-zinc-800 dark:text-zinc-500"
                   : isDebit
                     ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
-                    : "bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300",
+                    : "bg-brand/10 text-brand dark:bg-brand/40 dark:text-brand",
               )}
             >
               <TrendingUp className={cn("h-3.5 w-3.5", isDebit && "rotate-180")} />
@@ -443,7 +443,7 @@ export default function MemberSharesPage() {
                 "whitespace-nowrap font-semibold",
                 isCancelled
                   ? "line-through text-muted-foreground opacity-60"
-                  : "text-orange-600 dark:text-orange-400",
+                  : "text-brand dark:text-brand",
               )}
             >
               {formatMoney(row.total_value)}
@@ -642,7 +642,7 @@ export default function MemberSharesPage() {
                   onClick={() => setShowBuyModal(true)}
                   disabled={!isMemberActive}
                   title={!isMemberActive ? "Member must be Active to purchase shares" : undefined}
-                  className="bg-orange-600 hover:bg-orange-700 text-white"
+                  className="bg-brand hover:bg-brand-700 text-brand-foreground"
                 >
                   <Plus className="mr-1.5 h-4 w-4" /> Buy Shares
                 </Button>
@@ -661,7 +661,7 @@ export default function MemberSharesPage() {
                         ? "Member has no shares to transfer or buy out"
                         : undefined
                   }
-                  className="border-orange-200 text-orange-700 hover:bg-orange-50 hover:text-orange-800 dark:border-orange-900/50 dark:text-orange-400 dark:hover:bg-orange-950/30"
+                  className="border-brand/25 text-brand hover:bg-brand/10 hover:text-brand-700 dark:border-brand/50 dark:text-brand dark:hover:bg-brand/30"
                 >
                   <ArrowRightLeft className="mr-2 h-4 w-4" />
                   Transfer / Buy Out
@@ -689,7 +689,7 @@ export default function MemberSharesPage() {
           value={`${summary.totalShares} ${summary.totalShares === 1 ? "Share" : "Shares"}`}
           subLabel={summary.minShares ? `Min requirement: ${summary.minShares}` : undefined}
           icon={TrendingUp}
-          accent="bg-orange-100 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400"
+          accent="bg-brand/15 text-brand dark:bg-brand/50 dark:text-brand"
         />
         <StatCard
           label="Portfolio Value"
@@ -719,7 +719,7 @@ export default function MemberSharesPage() {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Info className="h-4 w-4 text-orange-600" />
+              <Info className="h-4 w-4 text-brand" />
               <CardTitle className="text-base">Share Ownership & Rights</CardTitle>
             </div>
             {summary.minShares && summary.totalShares >= summary.minShares ? (

@@ -119,6 +119,10 @@ CREATE TABLE IF NOT EXISTS config (
     financial_year VARCHAR(10), -- year always
     financial_year_start DATE, -- ignore year always
     financial_year_end DATE, -- ignore year always
+    theme_mode VARCHAR(20) NOT NULL DEFAULT 'light',
+    accent_color VARCHAR(20) NOT NULL DEFAULT 'orange',
+    compact_tables VARCHAR(10) NOT NULL DEFAULT 'false',
+    reduced_motion VARCHAR(10) NOT NULL DEFAULT 'false',
     created_at TIMESTAMPTZ DEFAULT NOW(),
     -- Added as plain UUID first to avoid forward-reference before users exists.
     modified_by UUID,
@@ -160,6 +164,7 @@ CREATE TABLE IF NOT EXISTS email_settings (
     from_email VARCHAR(255),
     reply_to_email VARCHAR(255),
     domain VARCHAR(255),
+    mailgun_region VARCHAR(10) NOT NULL DEFAULT 'us',
     api_key TEXT,
     smtp_host VARCHAR(255),
     smtp_port INT,
@@ -171,6 +176,79 @@ CREATE TABLE IF NOT EXISTS email_settings (
 
     CONSTRAINT uk_email_settings_branch UNIQUE (branch_id)
 );
+
+CREATE TABLE IF NOT EXISTS whatsapp_settings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    institution_id UUID NOT NULL REFERENCES institutions(id) ON DELETE CASCADE,
+    branch_id UUID NOT NULL REFERENCES branches(id) ON DELETE CASCADE,
+    mode VARCHAR(20) NOT NULL DEFAULT 'own_waba',
+    provider VARCHAR(40) NOT NULL DEFAULT 'meta_cloud',
+    phone_number_id VARCHAR(120),
+    waba_id VARCHAR(120),
+    api_version VARCHAR(20) NOT NULL DEFAULT 'v21.0',
+    access_token TEXT,
+    app_secret TEXT,
+    webhook_verify_token VARCHAR(255),
+    account_sid VARCHAR(255),
+    api_key TEXT,
+    sender_number VARCHAR(64),
+    api_base_url VARCHAR(500),
+    default_language VARCHAR(20) NOT NULL DEFAULT 'en_US',
+    default_country_code VARCHAR(10) NOT NULL DEFAULT '+256',
+    template_map JSONB NOT NULL DEFAULT '{}'::jsonb,
+    triggers JSONB NOT NULL DEFAULT '{}'::jsonb,
+    is_active BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uk_whatsapp_settings_branch UNIQUE (branch_id),
+    CONSTRAINT chk_whatsapp_settings_mode CHECK (mode IN ('own_waba', 'service_api'))
+);
+
+CREATE TABLE IF NOT EXISTS sms_settings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    institution_id UUID NOT NULL REFERENCES institutions(id) ON DELETE CASCADE,
+    branch_id UUID NOT NULL REFERENCES branches(id) ON DELETE CASCADE,
+    provider VARCHAR(40) NOT NULL DEFAULT 'africastalking',
+    environment VARCHAR(20) NOT NULL DEFAULT 'sandbox',
+    sender_id VARCHAR(64),
+    username VARCHAR(255),
+    api_key TEXT,
+    api_base_url VARCHAR(500),
+    default_country_code VARCHAR(10) NOT NULL DEFAULT '+256',
+    triggers JSONB NOT NULL DEFAULT '{}'::jsonb,
+    is_active BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uk_sms_settings_branch UNIQUE (branch_id),
+    CONSTRAINT chk_sms_settings_env CHECK (environment IN ('sandbox', 'production'))
+);
+
+CREATE TABLE IF NOT EXISTS channel_delivery_logs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    institution_id UUID NOT NULL REFERENCES institutions(id) ON DELETE CASCADE,
+    branch_id UUID NOT NULL REFERENCES branches(id) ON DELETE CASCADE,
+    channel VARCHAR(20) NOT NULL DEFAULT 'email',
+    recipient VARCHAR(255) NOT NULL,
+    subject VARCHAR(500),
+    template VARCHAR(120),
+    provider VARCHAR(40),
+    status VARCHAR(20) NOT NULL,
+    provider_message_id VARCHAR(255),
+    error_message TEXT,
+    metadata JSONB,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_channel_delivery_logs_branch_created
+    ON channel_delivery_logs (branch_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_channel_delivery_logs_inst_channel_created
+    ON channel_delivery_logs (institution_id, channel, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_channel_delivery_logs_inst_status_created
+    ON channel_delivery_logs (institution_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_channel_delivery_logs_provider_msg
+    ON channel_delivery_logs (provider_message_id)
+    WHERE provider_message_id IS NOT NULL;
 
 -- 24-create-roles.sql
 -- Adds permissions and role permissions tables
@@ -1266,6 +1344,7 @@ CREATE TABLE IF NOT EXISTS notification_preferences (
     in_app_enabled BOOLEAN DEFAULT true,
     sms_enabled BOOLEAN DEFAULT false, -- For Phase 2: Africa's Talking integration
     email_enabled BOOLEAN DEFAULT false, -- For Phase 3
+    whatsapp_enabled BOOLEAN DEFAULT false,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     

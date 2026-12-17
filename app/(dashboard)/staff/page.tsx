@@ -220,14 +220,7 @@ export default function StaffPage() {
       key: "full_name",
       header: "Name",
       render: (row) => (
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 bg-linear-to-br from-black/80 to-black/50 rounded-full flex items-center justify-center">
-            <span className="text-[#f08c2b] text-xs font-semibold">{getInitials(row.full_name)}</span>
-          </div>
-          <div>
-            <div className="font-medium text-gray-900">{row.full_name}</div>
-          </div>
-        </div>
+        <div className="font-medium text-foreground">{row.full_name}</div>
       ),
     },
     {
@@ -251,7 +244,7 @@ export default function StaffPage() {
       header: "Role",
       render: (row) => {
         const roleStyles: Record<string, string> = {
-          institution_admin: "bg-orange-100 text-orange-700 border border-orange-200",
+          institution_admin: "bg-brand/15 text-brand border border-brand/25",
           manager: "bg-purple-100 text-purple-700 border border-purple-200",
           loan_officer: "bg-blue-100 text-blue-700 border border-blue-200",
           teller: "bg-gray-100 text-gray-700 border border-gray-200",
@@ -430,7 +423,7 @@ export default function StaffPage() {
           {staffPermissions.createUser ? (
             <div>
               <Button
-                className="hover:bg-black/70 hover:text-[#f08c2b]"
+                className="bg-brand text-brand-foreground hover:bg-brand-700"
                 onClick={() => setIsAddOpen(true)}
               >
                 <Plus className="h-4 w-4 mr-2" />

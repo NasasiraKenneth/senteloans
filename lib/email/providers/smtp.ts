@@ -12,6 +12,7 @@ export type SmtpSendInput = {
   html?: string
   replyTo?: string | null
   attachments?: Array<{ filename: string; content: Buffer }>
+  verifyFirst?: boolean
 }
 
 export type SmtpSendResult =
@@ -37,7 +38,13 @@ export async function sendSmtpMessage(input: SmtpSendInput): Promise<SmtpSendRes
       secure,
       requireTLS: !secure && port === 587,
       auth: user ? { user, pass } : undefined,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
     })
+
+    if (input.verifyFirst) {
+      await transport.verify()
+    }
 
     const info = await transport.sendMail({
       from,

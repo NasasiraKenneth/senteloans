@@ -184,7 +184,7 @@ export function InstitutionsView() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
-            <Building2 className="h-6 w-6 text-[#f08c2b]" />
+            <Building2 className="h-6 w-6 text-brand" />
             Institutions Directory
           </h1>
           <p className="text-sm text-gray-500 mt-0.5">
@@ -201,7 +201,7 @@ export function InstitutionsView() {
             <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Institutions</p>
             <h3 className="text-2xl font-bold text-gray-900 mt-1">{stats.totalInstitutions}</h3>
           </div>
-          <div className="h-10 w-10 rounded-lg bg-orange-50 text-[#f08c2b] flex items-center justify-center">
+          <div className="h-10 w-10 rounded-lg bg-brand/10 text-brand flex items-center justify-center">
             <Building2 className="h-5 w-5" />
           </div>
         </div>
@@ -247,7 +247,7 @@ export function InstitutionsView() {
             placeholder="Search by name, reg number, email, or phone..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-8 py-2 text-sm border border-gray-300 rounded-lg focus:ring-[1.5px] focus:ring-[#f08c2b] focus:border-transparent focus:outline-none transition-all"
+            className="w-full pl-9 pr-8 py-2 text-sm border border-gray-300 rounded-lg focus:ring-[1.5px] focus:ring-brand focus:border-transparent focus:outline-none transition-all"
           />
           {searchTerm && (
             <button
@@ -310,7 +310,7 @@ export function InstitutionsView() {
       {/* Main Content Area */}
       {loading ? (
         <div className="bg-white rounded-xl border border-gray-200 p-12 text-center flex flex-col items-center justify-center space-y-3">
-          <Loader2 className="h-8 w-8 text-[#f08c2b] animate-spin" />
+          <Loader2 className="h-8 w-8 text-brand animate-spin" />
           <p className="text-sm text-gray-500 font-medium">Loading institutions...</p>
         </div>
       ) : institutions.length === 0 ? (
@@ -335,7 +335,7 @@ export function InstitutionsView() {
                 {/* Header Row */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center space-x-3">
-                    <div className="h-11 w-11 rounded-lg bg-orange-100 text-[#f08c2b] font-bold text-sm flex items-center justify-center shadow-2xs border border-orange-200 flex-shrink-0">
+                    <div className="h-11 w-11 rounded-lg bg-brand/15 text-brand font-bold text-sm flex items-center justify-center shadow-2xs border border-brand/25 flex-shrink-0">
                       {getInitials(inst.name)}
                     </div>
                     <div>
@@ -406,7 +406,7 @@ export function InstitutionsView() {
                   <Button
                     size="sm"
                     onClick={() => handleOpenDetails(inst)}
-                    className="bg-[#000] hover:bg-[#f08c2b] text-white transition-colors text-xs px-3 py-1.5"
+                    className="bg-brand hover:bg-brand-700 text-brand-foreground transition-colors text-xs px-3 py-1.5"
                   >
                     View Details
                   </Button>
@@ -434,16 +434,11 @@ export function InstitutionsView() {
                 {institutions.map((inst) => (
                   <tr key={inst.id} className="hover:bg-gray-50/80 transition-colors">
                     <td className="py-3.5 px-4">
-                      <div className="flex items-center space-x-3">
-                        <div className="h-9 w-9 rounded-md bg-orange-100 text-[#f08c2b] font-bold text-xs flex items-center justify-center flex-shrink-0 border border-orange-200">
-                          {getInitials(inst.name)}
-                        </div>
-                        <div>
-                          <p className="font-bold text-gray-900">{inst.name}</p>
-                          {inst.registration_number && (
-                            <p className="text-xs text-gray-400 font-mono">{inst.registration_number}</p>
-                          )}
-                        </div>
+                      <div>
+                        <p className="font-bold text-foreground">{inst.name}</p>
+                        {inst.registration_number && (
+                          <p className="text-xs text-muted-foreground font-mono">{inst.registration_number}</p>
+                        )}
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
@@ -487,7 +482,7 @@ export function InstitutionsView() {
                         <Button
                           size="sm"
                           onClick={() => handleOpenDetails(inst)}
-                          className="bg-[#000] hover:bg-[#f08c2b] text-white transition-colors text-xs px-3 py-1.5"
+                          className="bg-brand hover:bg-brand-700 text-brand-foreground transition-colors text-xs px-3 py-1.5"
                         >
                           View Details
                         </Button>
@@ -528,7 +523,7 @@ export function InstitutionsView() {
                 onClick={() => setCurrentPage(pg)}
                 className={`h-8 w-8 rounded-md text-xs font-semibold transition-all ${
                   pg === currentPage
-                    ? "bg-[#f08c2b] text-white shadow-xs"
+                    ? "bg-brand text-brand-foreground shadow-xs"
                     : "text-gray-600 hover:bg-gray-100"
                 }`}
               >

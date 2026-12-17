@@ -1039,7 +1039,7 @@ export default function ClientSavingsPage() {
                       type="monotone"
                       dataKey="interest"
                       name="interest"
-                      stroke="#d97706"
+                      stroke="var(--ui-p-700)"
                       strokeWidth={2}
                       dot={false}
                       activeDot={{ r: 5 }}

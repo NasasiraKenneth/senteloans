@@ -13,7 +13,7 @@
 
 import type { AppSessionUser } from "@/lib/auth"
 
-export const SESSION_STORAGE_KEY = "senteloans_session"
+export const SESSION_STORAGE_KEY = "app_session"
 
 /** Branch config payload from `/api/institution/settings`. */
 export type StaffInstitutionConfig = Record<string, unknown>
@@ -85,6 +85,21 @@ export function setSession(session: SessionData): void {
 export function clearSession(): void {
   if (!isBrowser()) return
   localStorage.removeItem(SESSION_STORAGE_KEY)
+  localStorage.removeItem("senteloans_session")
+  localStorage.removeItem("nav_permissions")
+  localStorage.removeItem("senteloans_nav_permissions")
+  localStorage.removeItem("theme_mode")
+  localStorage.removeItem("ui_accent")
+  localStorage.removeItem("compact_tables")
+  localStorage.removeItem("reduced_motion")
+  localStorage.removeItem("senteloans_theme_mode")
+  localStorage.removeItem("senteloans_ui_accent")
+  localStorage.removeItem("senteloans_compact_tables")
+  localStorage.removeItem("senteloans_reduced_motion")
+  document.documentElement.classList.remove("dark", "reduce-motion")
+  document.documentElement.setAttribute("data-ui-accent", "orange")
+  document.documentElement.removeAttribute("data-compact-tables")
+  window.dispatchEvent(new Event("theme-change"))
 }
 
 /** Shallow-merge top-level fields; deep-merge `institution` when both sides exist. */

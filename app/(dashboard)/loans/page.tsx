@@ -321,12 +321,7 @@ export default function LoansPage() {
       key: "memberName",
       header: "Member",
       render: (row) => (
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-linear-to-br from-primary/80 to-primary rounded-full flex items-center justify-center">
-            <span className="text-white text-xs font-semibold">{getInitials(row.memberName)}</span>
-          </div>
-          <div className="font-medium text-gray-900">{row.memberName}</div>
-        </div>
+        <div className="font-medium text-foreground">{row.memberName}</div>
       ),
     },
     {

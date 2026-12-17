@@ -194,14 +194,9 @@ export function InstitutionDetailsDrawer({
         key: "user",
         header: "Admin User",
         render: (row) => (
-          <div className="flex items-center space-x-3">
-            <div className="h-9 w-9 rounded-full bg-amber-50 text-[#f08c2b] font-bold text-xs flex items-center justify-center border border-amber-200 shrink-0">
-              {getInitials(row.full_name || row.email || "Admin")}
-            </div>
-            <div className="min-w-0">
-              <p className="font-semibold text-sm text-gray-900 truncate">{row.full_name || "Admin User"}</p>
-              {row.username && <p className="text-xs text-gray-400 font-mono">@{row.username}</p>}
-            </div>
+          <div className="min-w-0">
+            <p className="font-semibold text-sm text-foreground truncate">{row.full_name || "Admin User"}</p>
+            {row.username && <p className="text-xs text-muted-foreground font-mono">@{row.username}</p>}
           </div>
         ),
       },
@@ -229,7 +224,7 @@ export function InstitutionDetailsDrawer({
         key: "role",
         header: "Role",
         render: (row) => (
-          <Badge variant="outline" className="bg-amber-50/80 text-[#f08c2b] border-amber-200 text-xs font-medium">
+          <Badge variant="outline" className="bg-amber-50/80 text-brand border-amber-200 text-xs font-medium">
             {row.role_name || row.role || "Admin"}
           </Badge>
         ),
@@ -438,7 +433,7 @@ export function InstitutionDetailsDrawer({
         <div className="bg-white px-8 py-5 border-b border-gray-200 space-y-4 flex-shrink-0">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center space-x-4">
-              <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-orange-100 via-amber-50 to-orange-100 text-[#f08c2b] font-extrabold text-2xl flex items-center justify-center border border-orange-200 shadow-sm flex-shrink-0">
+              <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-brand/15 via-brand/10 to-brand/15 text-brand font-extrabold text-2xl flex items-center justify-center border border-brand/25 shadow-sm flex-shrink-0">
                 {getInitials(details?.name || "")}
               </div>
               <div>
@@ -516,7 +511,7 @@ export function InstitutionDetailsDrawer({
                   {analytics.branchesCount || branches.length || 1}
                 </h4>
               </div>
-              <div className="h-8 w-8 rounded-lg bg-orange-100 text-[#f08c2b] flex items-center justify-center">
+              <div className="h-8 w-8 rounded-lg bg-brand/15 text-brand flex items-center justify-center">
                 <GitBranch className="h-4 w-4" />
               </div>
             </div>
@@ -568,7 +563,7 @@ export function InstitutionDetailsDrawer({
             {/* Basic Information Card */}
             <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-xs space-y-3">
               <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
-                <Building2 className="h-3.5 w-3.5 text-[#f08c2b]" />
+                <Building2 className="h-3.5 w-3.5 text-brand" />
                 Basic Information
               </h3>
 
@@ -619,11 +614,11 @@ export function InstitutionDetailsDrawer({
             <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-xs space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-[#f08c2b]" />
+                  <MapPin className="h-3.5 w-3.5 text-brand" />
                   Primary Branch Details
                 </h3>
                 {details?.branch_code && (
-                  <Badge variant="outline" className="text-[10px] font-mono bg-orange-50 text-[#f08c2b] border-orange-200 px-2 py-0">
+                  <Badge variant="outline" className="text-[10px] font-mono bg-brand/10 text-brand border-brand/25 px-2 py-0">
                     {details.branch_code}
                   </Badge>
                 )}
@@ -671,7 +666,7 @@ export function InstitutionDetailsDrawer({
               <button
                 onClick={() => setActiveTab("overview")}
                 className={`pb-3 px-4 relative transition-colors ${
-                  activeTab === "overview" ? "text-[#f08c2b]" : "text-gray-500 hover:text-gray-900"
+                  activeTab === "overview" ? "text-brand" : "text-gray-500 hover:text-gray-900"
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -681,7 +676,7 @@ export function InstitutionDetailsDrawer({
                 {activeTab === "overview" && (
                   <motion.div
                     layoutId="detailsTabUnderline"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#f08c2b] rounded-full"
+                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-full"
                   />
                 )}
               </button>
@@ -689,7 +684,7 @@ export function InstitutionDetailsDrawer({
               <button
                 onClick={() => setActiveTab("branches")}
                 className={`pb-3 px-4 relative transition-colors ${
-                  activeTab === "branches" ? "text-[#f08c2b]" : "text-gray-500 hover:text-gray-900"
+                  activeTab === "branches" ? "text-brand" : "text-gray-500 hover:text-gray-900"
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -699,7 +694,7 @@ export function InstitutionDetailsDrawer({
                 {activeTab === "branches" && (
                   <motion.div
                     layoutId="detailsTabUnderline"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#f08c2b] rounded-full"
+                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-full"
                   />
                 )}
               </button>
@@ -707,7 +702,7 @@ export function InstitutionDetailsDrawer({
               <button
                 onClick={() => setActiveTab("admins")}
                 className={`pb-3 px-4 relative transition-colors ${
-                  activeTab === "admins" ? "text-[#f08c2b]" : "text-gray-500 hover:text-gray-900"
+                  activeTab === "admins" ? "text-brand" : "text-gray-500 hover:text-gray-900"
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -717,7 +712,7 @@ export function InstitutionDetailsDrawer({
                 {activeTab === "admins" && (
                   <motion.div
                     layoutId="detailsTabUnderline"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#f08c2b] rounded-full"
+                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-full"
                   />
                 )}
               </button>
@@ -725,7 +720,7 @@ export function InstitutionDetailsDrawer({
               <button
                 onClick={() => setActiveTab("config")}
                 className={`pb-3 px-4 relative transition-colors ${
-                  activeTab === "config" ? "text-[#f08c2b]" : "text-gray-500 hover:text-gray-900"
+                  activeTab === "config" ? "text-brand" : "text-gray-500 hover:text-gray-900"
                 }`}
               >
                 <div className="flex items-center gap-2">
@@ -735,7 +730,7 @@ export function InstitutionDetailsDrawer({
                 {activeTab === "config" && (
                   <motion.div
                     layoutId="detailsTabUnderline"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#f08c2b] rounded-full"
+                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-full"
                   />
                 )}
               </button>
@@ -745,7 +740,7 @@ export function InstitutionDetailsDrawer({
             <div className="flex-1 overflow-y-auto pr-2 pb-4">
               {loading && !details ? (
                 <div className="bg-white rounded-2xl p-12 border border-gray-200 text-center flex flex-col items-center justify-center space-y-3">
-                  <Loader2 className="h-8 w-8 text-[#f08c2b] animate-spin" />
+                  <Loader2 className="h-8 w-8 text-brand animate-spin" />
                   <p className="text-sm text-gray-500 font-medium">Loading details...</p>
                 </div>
               ) : (
@@ -765,7 +760,7 @@ export function InstitutionDetailsDrawer({
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div>
                             <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-2">
-                              <TrendingUp className="h-4 w-4 text-[#f08c2b]" />
+                              <TrendingUp className="h-4 w-4 text-brand" />
                               6-Month Activity Growth Analytics
                             </h3>
                             <p className="text-xs text-gray-500 mt-0.5">
@@ -804,7 +799,7 @@ export function InstitutionDetailsDrawer({
                                 }}
                               />
                               <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
-                              <Bar dataKey="members" name="Members Joined" fill="#f08c2b" radius={[6, 6, 0, 0]} barSize={26} />
+                              <Bar dataKey="members" name="Members Joined" fill="var(--ui-p-600)" radius={[6, 6, 0, 0]} barSize={26} />
                               <Line type="monotone" dataKey="messages" name="Messages / Activity" stroke="#8b5cf6" strokeWidth={3} dot={{ r: 4, fill: "#8b5cf6" }} />
                             </ComposedChart>
                           </ResponsiveContainer>
@@ -817,7 +812,7 @@ export function InstitutionDetailsDrawer({
                         <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm space-y-4">
                           <div>
                             <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-2">
-                              <Building2 className="h-4 w-4 text-[#f08c2b]" />
+                              <Building2 className="h-4 w-4 text-brand" />
                               Branch Member Distribution
                             </h3>
                             <p className="text-xs text-gray-500 mt-0.5">
@@ -827,7 +822,7 @@ export function InstitutionDetailsDrawer({
 
                           <div className="h-60 w-full flex items-center justify-center">
                             {(() => {
-                              const pieColors = ["#f08c2b", "#3b82f6", "#8b5cf6", "#10b981", "#ec4899", "#f59e0b", "#06b6d4"]
+                              const pieColors = ["var(--ui-p-600)", "#3b82f6", "#8b5cf6", "#10b981", "#ec4899", "#f59e0b", "#06b6d4"]
                               const rawData = (analytics.branchMembers as any[])?.length
                                 ? analytics.branchMembers.map((bm: any) => ({
                                     name: bm.branch_name,
@@ -838,7 +833,7 @@ export function InstitutionDetailsDrawer({
                                     value: 1,
                                   }))
 
-                              const pieData = rawData.filter((d) => d.value > 0)
+                              const pieData = rawData.filter((d: { name: string; value: number }) => d.value > 0)
 
                               if (pieData.length === 0) {
                                 return <p className="text-xs text-gray-400">No member data recorded</p>
@@ -857,7 +852,7 @@ export function InstitutionDetailsDrawer({
                                       innerRadius={45}
                                       paddingAngle={3}
                                     >
-                                      {pieData.map((_, index) => (
+                                      {pieData.map((_: { name: string; value: number }, index: number) => (
                                         <Cell key={`cell-${index}`} fill={pieColors[index % pieColors.length]} />
                                       ))}
                                     </Pie>
@@ -881,7 +876,7 @@ export function InstitutionDetailsDrawer({
                         <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm space-y-4">
                           <div>
                             <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-2">
-                              <ShieldCheck className="h-4 w-4 text-[#f08c2b]" />
+                              <ShieldCheck className="h-4 w-4 text-brand" />
                               Branch Status & Type Breakdown
                             </h3>
                             <p className="text-xs text-gray-500 mt-0.5">
@@ -904,7 +899,7 @@ export function InstitutionDetailsDrawer({
                               ].filter((d) => d.value > 0)
 
                               const innerData = [
-                                { name: "Head Office", value: headOfficeCount || 1, fill: "#f08c2b" },
+                                { name: "Head Office", value: headOfficeCount || 1, fill: "var(--ui-p-600)" },
                                 { name: "Sub-Branches", value: subBranchCount, fill: "#3b82f6" },
                               ].filter((d) => d.value > 0)
 
@@ -981,7 +976,7 @@ export function InstitutionDetailsDrawer({
                               placeholder="Search branches by name, code, or address..."
                               value={branchSearch}
                               onChange={(e) => setBranchSearch(e.target.value)}
-                              className="w-full pl-9 pr-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#f08c2b]/20 focus:border-[#f08c2b] transition-all"
+                              className="w-full pl-9 pr-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all"
                             />
                           </div>
 
@@ -990,7 +985,7 @@ export function InstitutionDetailsDrawer({
                               onClick={() => setBranchFilter("ALL")}
                               className={`px-3 py-1.5 rounded-lg transition-all ${
                                 branchFilter === "ALL"
-                                  ? "bg-[#f08c2b] text-white shadow-2xs font-semibold"
+                                  ? "bg-brand text-brand-foreground shadow-2xs font-semibold"
                                   : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                               }`}
                             >
@@ -1000,7 +995,7 @@ export function InstitutionDetailsDrawer({
                               onClick={() => setBranchFilter("HEAD_OFFICE")}
                               className={`px-3 py-1.5 rounded-lg transition-all ${
                                 branchFilter === "HEAD_OFFICE"
-                                  ? "bg-[#f08c2b] text-white shadow-2xs font-semibold"
+                                  ? "bg-brand text-brand-foreground shadow-2xs font-semibold"
                                   : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                               }`}
                             >
@@ -1010,7 +1005,7 @@ export function InstitutionDetailsDrawer({
                               onClick={() => setBranchFilter("SUB_BRANCH")}
                               className={`px-3 py-1.5 rounded-lg transition-all ${
                                 branchFilter === "SUB_BRANCH"
-                                  ? "bg-[#f08c2b] text-white shadow-2xs font-semibold"
+                                  ? "bg-brand text-brand-foreground shadow-2xs font-semibold"
                                   : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                               }`}
                             >
@@ -1062,7 +1057,7 @@ export function InstitutionDetailsDrawer({
                                 {/* Header */}
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="flex items-center space-x-3">
-                                    <div className="h-11 w-11 rounded-2xl font-extrabold text-sm flex items-center justify-center border shadow-2xs flex-shrink-0 tracking-tight bg-gradient-to-br from-orange-50 via-amber-50 to-orange-100 text-[#f08c2b] border-orange-200">
+                                    <div className="h-11 w-11 rounded-2xl font-extrabold text-sm flex items-center justify-center border shadow-2xs flex-shrink-0 tracking-tight bg-gradient-to-br from-brand/10 via-brand/5 to-brand/15 text-brand border-brand/25">
                                       {getInitials(br.name || details?.name || "INS")}
                                     </div>
                                     <div>
@@ -1090,7 +1085,7 @@ export function InstitutionDetailsDrawer({
                                         setEditingBranch(br)
                                       }}
                                       title="Edit Branch"
-                                      className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1.5 rounded-lg bg-gray-100 hover:bg-orange-100 text-gray-500 hover:text-[#f08c2b] border border-gray-200 hover:border-orange-200 shadow-2xs cursor-pointer"
+                                      className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1.5 rounded-lg bg-gray-100 hover:bg-brand/15 text-gray-500 hover:text-brand border border-gray-200 hover:border-brand/30 shadow-2xs cursor-pointer"
                                     >
                                       <Pencil className="h-3.5 w-3.5" />
                                     </button>
@@ -1241,7 +1236,7 @@ export function InstitutionDetailsDrawer({
                       {/* Filter by Branch */}
                       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-gray-200 shadow-2xs">
                         <div className="flex items-center gap-2">
-                          <Sliders className="h-4 w-4 text-[#f08c2b]" />
+                          <Sliders className="h-4 w-4 text-brand" />
                           <p className="text-xs font-bold text-gray-800 uppercase tracking-wider">
                             Branch Modules & Operations Status
                           </p>
@@ -1269,7 +1264,7 @@ export function InstitutionDetailsDrawer({
                       {/* Loading State */}
                       {loadingConfigs ? (
                         <div className="bg-white rounded-2xl p-12 border border-gray-200 text-center space-y-3">
-                          <Loader2 className="h-8 w-8 text-[#f08c2b] animate-spin mx-auto" />
+                          <Loader2 className="h-8 w-8 text-brand animate-spin mx-auto" />
                           <p className="text-xs text-gray-500 font-medium">Loading operation statuses & configuration...</p>
                         </div>
                       ) : branchConfigs.length === 0 ? (
@@ -1300,7 +1295,7 @@ export function InstitutionDetailsDrawer({
                                   {/* Branch Title & Header */}
                                   <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                                     <div className="flex items-center gap-3">
-                                      <div className="h-10 w-10 rounded-xl bg-orange-50 text-[#f08c2b] font-bold text-xs flex items-center justify-center border border-orange-200 shrink-0">
+                                      <div className="h-10 w-10 rounded-xl bg-brand/10 text-brand font-bold text-xs flex items-center justify-center border border-brand/25 shrink-0">
                                         {getInitials(bc.branch_name)}
                                       </div>
                                       <div>
@@ -1318,7 +1313,7 @@ export function InstitutionDetailsDrawer({
                                         className={`transition-all duration-200 p-1.5 rounded-lg border shadow-2xs cursor-pointer ${
                                           isEditEnabled
                                             ? "opacity-100 bg-red-50 hover:bg-red-100 text-red-600 border-red-200"
-                                            : "opacity-0 group-hover:opacity-100 bg-gray-100 hover:bg-orange-100 text-gray-500 hover:text-[#f08c2b] border-gray-200 hover:border-orange-200"
+                                            : "opacity-0 group-hover:opacity-100 bg-gray-100 hover:bg-brand/15 text-gray-500 hover:text-brand border-gray-200 hover:border-brand/30"
                                         }`}
                                       >
                                         {isEditEnabled ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
@@ -1350,7 +1345,7 @@ export function InstitutionDetailsDrawer({
                                               onChange={() => isEditEnabled && handleToggleModule(bc.branch_id, "chats", chatsActive)}
                                               className="sr-only peer"
                                             />
-                                            <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#f08c2b]"></div>
+                                            <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand"></div>
                                           </label>
                                         </div>
 
@@ -1381,7 +1376,7 @@ export function InstitutionDetailsDrawer({
                                               onChange={() => isEditEnabled && handleToggleModule(bc.branch_id, "mobile_money", mmActive)}
                                               className="sr-only peer"
                                             />
-                                            <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#f08c2b]"></div>
+                                            <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand"></div>
                                           </label>
                                         </div>
 
@@ -1412,7 +1407,7 @@ export function InstitutionDetailsDrawer({
                                               onChange={() => isEditEnabled && handleToggleEmailActive(bc.branch_id, emailActive)}
                                               className="sr-only peer"
                                             />
-                                            <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#f08c2b]"></div>
+                                            <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-brand"></div>
                                           </label>
                                         </div>
 
@@ -1429,7 +1424,7 @@ export function InstitutionDetailsDrawer({
                                             variant="outline"
                                             size="sm"
                                             onClick={() => setEditingEmailBranch(bc)}
-                                            className="text-[11px] h-7 px-2.5 text-gray-700 hover:text-[#f08c2b] hover:border-orange-200 cursor-pointer"
+                                            className="text-[11px] h-7 px-2.5 text-gray-700 hover:text-brand hover:border-brand/30 cursor-pointer"
                                           >
                                             Configure Settings
                                           </Button>
@@ -1462,7 +1457,7 @@ export function InstitutionDetailsDrawer({
                                             onChange={() => isEditEnabled && handleToggleModule(bc.branch_id, "loans", loansActive)}
                                             className="sr-only peer"
                                           />
-                                          <div className="w-7 h-4 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#f08c2b]"></div>
+                                          <div className="w-7 h-4 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-brand"></div>
                                         </label>
                                       </div>
 
@@ -1480,7 +1475,7 @@ export function InstitutionDetailsDrawer({
                                             onChange={() => isEditEnabled && handleToggleModule(bc.branch_id, "savings", savingsActive)}
                                             className="sr-only peer"
                                           />
-                                          <div className="w-7 h-4 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#f08c2b]"></div>
+                                          <div className="w-7 h-4 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-brand"></div>
                                         </label>
                                       </div>
 
@@ -1498,7 +1493,7 @@ export function InstitutionDetailsDrawer({
                                             onChange={() => isEditEnabled && handleToggleModule(bc.branch_id, "shares", sharesActive)}
                                             className="sr-only peer"
                                           />
-                                          <div className="w-7 h-4 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#f08c2b]"></div>
+                                          <div className="w-7 h-4 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-brand"></div>
                                         </label>
                                       </div>
 
@@ -1516,7 +1511,7 @@ export function InstitutionDetailsDrawer({
                                             onChange={() => isEditEnabled && handleToggleModule(bc.branch_id, "auto_invoices", autoInvoicesActive)}
                                             className="sr-only peer"
                                           />
-                                          <div className="w-7 h-4 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-[#f08c2b]"></div>
+                                          <div className="w-7 h-4 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-brand"></div>
                                         </label>
                                       </div>
                                     </div>

@@ -2,51 +2,76 @@
 
 import { motion, AnimatePresence } from "framer-motion"
 import { useCallback, useMemo, useRef, useState, useEffect, type ChangeEvent } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import StyledSelect from "@/components/newUI/styled_select"
-import DataTable, { type DataTableColumn } from "@/components/datatables/DataTable"
-import { FilterField } from "@/components/datatables/TableFilter"
-import { Filter } from "@/types"
-import { Separator } from "@/components/ui/separator"
+import {
+  SettingsSection,
+  SettingRow,
+  SettingToggle,
+} from "./components/SettingsPrimitives"
+import { AppearanceSettingsSection } from "./components/AppearanceSettingsSection"
+import { BillingPaymentsSection, type DraftSectionActions } from "./components/BillingPaymentsSection"
+import {
+  DEFAULT_SMS_SETTINGS_FORM,
+  DEFAULT_WHATSAPP_SETTINGS_FORM,
+  EmailChannelSection,
+  SmsChannelSection,
+  WhatsappChannelSection,
+  type EmailSettingsForm,
+  type SmsSettingsForm,
+  type WhatsAppSettingsForm,
+} from "./components/CommunicationChannelsSection"
+import {
+  SecuritySettingsSection,
+  AuditDataSettingsSection,
+} from "./components/SecurityAndAuditSections"
+import {
+  NotificationsSettingsSection,
+  TemplatesSettingsSection,
+  IntegrationsApiSettingsSection,
+} from "./components/SystemModulesSections"
+import { RolePermissionsTabbedSection } from "./components/RolePermissionsTabbedSection"
 import { Badge } from "@/components/ui/badge"
 import {
   Save,
   User,
   SettingsIcon,
   DollarSign,
-  Zap,
-  BellRing,
-  Clock3,
   ShieldAlert,
   SlidersHorizontal,
   Building2,
   Pencil,
-  Search,
-  Smartphone,
   MessageCircle,
+  MessageSquare,
   CreditCard,
   Mail,
   Tags,
   Image as ImageIcon,
   Upload,
-  LayoutGrid,
-  Info,
   ChevronRight,
   X,
   Shield,
   Plus,
   Calendar,
+  Palette,
+  BellRing,
+  FileText,
+  Lock,
+  Webhook,
+  Database,
 } from "lucide-react"
 
 import { getSession, updateInstitutionConfig } from "@/lib/session"
+import { NAV_PERMISSIONS_UPDATED_EVENT } from "@/lib/dashboard/nav-permissions"
+import { applyAppearanceToDom, DEFAULT_APPEARANCE } from "@/lib/appearance"
+import type { BranchConfigAppearance } from "@/lib/institution-branch-config"
 import { DEFAULT_CURRENCY_IN_WORDS } from "@/lib/invoices/utils"
 import { useToast } from "@/components/ui/toast"
 import { useStaffSession } from "@/components/staff-session-provider"
+import { PageLoader } from "@/components/page-loader"
 import { upload } from "@vercel/blob/client"
 import { calculateNextBillingDate } from "@/lib/members/savings-calculation"
 import ReeveDatePicker from "@/components/newUI/date_picker"
@@ -83,6 +108,7 @@ interface InstitutionConfig {
   financialYear?: string
   financialYearStart?: string
   financialYearEnd?: string
+  appearance?: BranchConfigAppearance
 }
 
 interface AccountTypeRow {
@@ -120,7 +146,7 @@ interface BranchProfile {
   status: string
 }
 
-type InstitutionSettingsWorkspace = "general" | "loan" | "penalties" | "shares"
+type InstitutionSettingsWorkspace = "appearance" | "general" | "loan" | "penalties" | "shares"
 
 interface StaffMember {
   id: string
@@ -144,9 +170,11 @@ type RolePermissionsPayload = {
 
 type SettingsPermissions = {
   editInstitutionSettings: boolean
+  editBranchFinancialInfo: boolean
   editInstitutionInfo: boolean
   editBranchInfo: boolean
   editRolePermissions: boolean
+  isSuperAdmin: boolean
 }
 
 const CURRENCY_IN_WORDS_PRESETS: Record<string, string> = {
@@ -244,9 +272,27 @@ export default function SettingsPage() {
     return "custom"
   }
 
-  const [activeTab, setActiveTab] = useState<
-    "general" | "loan" | "penalties" | "shares" | "savings_plan" | "account_types" | "organization" | "admin" | "permissions"
-  >("general")
+  type SettingsTabKey =
+    | "appearance"
+    | "notifications"
+    | "general"
+    | "loan"
+    | "penalties"
+    | "shares"
+    | "templates"
+    | "savings_plan"
+    | "email"
+    | "sms"
+    | "whatsapp"
+    | "security"
+    | "integrations"
+    | "audit_data"
+    | "billing"
+    | "organization"
+    | "admin"
+    | "permissions"
+
+  const [activeTab, setActiveTab] = useState<SettingsTabKey>("general")
   const [rolePermPayload, setRolePermPayload] = useState<RolePermissionsPayload | null>(null)
   const [rolePermLoading, setRolePermLoading] = useState(false)
   const [selectedRoleId, setSelectedRoleId] = useState("")
@@ -254,32 +300,34 @@ export default function SettingsPage() {
   const [isSavingRolePermissions, setIsSavingRolePermissions] = useState(false)
   const [settingsPermissions, setSettingsPermissions] = useState<SettingsPermissions>({
     editInstitutionSettings: false,
+    editBranchFinancialInfo: false,
     editInstitutionInfo: false,
     editBranchInfo: false,
     editRolePermissions: false,
+    isSuperAdmin: false,
   })
   const canEditInstitutionConfig = settingsPermissions.editInstitutionSettings
+  const canEditEmailSettings = settingsPermissions.editBranchFinancialInfo && !settingsPermissions.isSuperAdmin
   const canEditOrganizationProfile = settingsPermissions.editInstitutionInfo && settingsPermissions.editBranchInfo
   const selectedRoleIdRef = useRef("")
   const [workspaceSearch, setWorkspaceSearch] = useState("")
   const [workspaceCategory, setWorkspaceCategory] = useState<"All" | "Core" | "Profile">("All")
   const [institutionEditWorkspace, setInstitutionEditWorkspace] = useState<InstitutionSettingsWorkspace | null>(null)
   const [institutionConfigDraftBackup, setInstitutionConfigDraftBackup] = useState<InstitutionConfig | null>(null)
+  const [isEditingSavingsPlan, setIsEditingSavingsPlan] = useState(false)
+  const [savingsPlanBackup, setSavingsPlanBackup] = useState<SavingsPlanRow | null>(null)
+  const [autoSavingsDayModeBackup, setAutoSavingsDayModeBackup] = useState<"fixed" | "custom" | "includes" | "ordinal">("custom")
+  const [isEditingEmail, setIsEditingEmail] = useState(false)
+  const [emailSettingsBackup, setEmailSettingsBackup] = useState<EmailSettingsForm | null>(null)
+  const [isEditingWhatsApp, setIsEditingWhatsApp] = useState(false)
+  const [whatsappSettingsBackup, setWhatsappSettingsBackup] = useState<WhatsAppSettingsForm | null>(null)
+  const [isEditingSms, setIsEditingSms] = useState(false)
+  const [smsSettingsBackup, setSmsSettingsBackup] = useState<SmsSettingsForm | null>(null)
+  const [activeDraftEditTab, setActiveDraftEditTab] = useState<SettingsTabKey | null>(null)
+  const [isEditingPermissions, setIsEditingPermissions] = useState(false)
+  const activeDraftActionsRef = useRef<DraftSectionActions | null>(null)
   const generalLogoInputRef = useRef<HTMLInputElement | null>(null)
   const [isLogoUploading, setIsLogoUploading] = useState(false)
-
-  // Account Types State
-  const [accountTypes, setAccountTypes] = useState<AccountTypeRow[]>([])
-  const [loadingAccountTypes, setLoadingAccountTypes] = useState(false)
-  const [accountTypeActiveFilters, setAccountTypeActiveFilters] = useState<Record<string, string>>({})
-  const [accountTypesPage, setAccountTypesPage] = useState(0)
-  const [accountTypesRowsPerPage, setAccountTypesRowsPerPage] = useState(10)
-  const [isAddAccountTypeOpen, setIsAddAccountTypeOpen] = useState(false)
-  const [editingAccountType, setEditingAccountType] = useState<AccountTypeRow | null>(null)
-  const [accountTypeFormName, setAccountTypeFormName] = useState("")
-  const [accountTypeFormStatus, setAccountTypeFormStatus] = useState("Active")
-  const [accountTypeFormAutoBill, setAccountTypeFormAutoBill] = useState("false")
-  const [isSavingAccountType, setIsSavingAccountType] = useState(false)
 
   // Savings Plan State
   const [savingsPlan, setSavingsPlan] = useState<SavingsPlanRow | null>(null)
@@ -295,26 +343,12 @@ export default function SettingsPage() {
     next_billing_date: "",
     last_billing_date: "",
   })
-  type EmailSettingsForm = {
-    provider: string
-    fromEmail: string
-    replyToEmail: string
-    domain: string
-    apiKey: string
-    smtpHost: string
-    smtpPort: string
-    smtpUsername: string
-    smtpPassword: string
-    isActive: boolean
-    hasApiKey: boolean
-    apiKeyMasked: string | null
-    hasSmtpPassword: boolean
-  }
   const [emailSettings, setEmailSettings] = useState<EmailSettingsForm>({
     provider: "mailgun",
     fromEmail: "",
     replyToEmail: "",
     domain: "",
+    mailgunRegion: "us",
     apiKey: "",
     smtpHost: "",
     smtpPort: "587",
@@ -327,23 +361,40 @@ export default function SettingsPage() {
   })
   const [isSavingEmailSettings, setIsSavingEmailSettings] = useState(false)
   const [isSendingTestEmail, setIsSendingTestEmail] = useState(false)
+  const [whatsappSettings, setWhatsappSettings] = useState<WhatsAppSettingsForm>(
+    DEFAULT_WHATSAPP_SETTINGS_FORM,
+  )
+  const [isSavingWhatsAppSettings, setIsSavingWhatsAppSettings] = useState(false)
+  const [isSendingTestWhatsApp, setIsSendingTestWhatsApp] = useState(false)
+  const [smsSettings, setSmsSettings] = useState<SmsSettingsForm>(DEFAULT_SMS_SETTINGS_FORM)
+  const [isSavingSmsSettings, setIsSavingSmsSettings] = useState(false)
+  const [isSendingTestSms, setIsSendingTestSms] = useState(false)
   const memberInputClass =
-    "h-10 rounded-md border-input bg-background text-foreground text-sm transition-all duration-200 hover:border-brand/50 focus-visible:ring-[1.5px] focus-visible:ring-brand focus-visible:border-transparent"
-  const memberSelectClass =
-    "h-10 rounded-md border-input bg-background text-foreground text-sm transition-all duration-200 hover:border-brand/50 focus:ring-[1.5px] focus:ring-brand focus:border-transparent"
+    "h-10 rounded-md border border-input bg-background dark:bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground transition-all duration-200 hover:border-brand/50 focus:border-brand focus-visible:border-brand disabled:bg-muted/50 disabled:text-muted-foreground disabled:border-border"
 
   useEffect(() => {
     const sessionData = getSession()
     setSession(sessionData)
     ;(async () => {
       try {
-        const [instRes, orgRes, staffRes, branchRes, settingsPermRes, emailSettingsRes] = await Promise.all([
+        const [
+          instRes,
+          orgRes,
+          staffRes,
+          branchRes,
+          settingsPermRes,
+          emailSettingsRes,
+          whatsappSettingsRes,
+          smsSettingsRes,
+        ] = await Promise.all([
           fetch("/api/institution/settings", { cache: "no-store" }),
           fetch("/api/institution/organization", { cache: "no-store" }),
           fetch("/api/institution/staff?limit=200", { cache: "no-store" }),
           fetch("/api/institution/branch", { cache: "no-store" }),
           fetch("/api/institution/settings/permissions", { cache: "no-store" }),
           fetch("/api/institution/email-settings", { cache: "no-store" }),
+          fetch("/api/institution/whatsapp-settings", { cache: "no-store" }),
+          fetch("/api/institution/sms-settings", { cache: "no-store" }),
         ])
         if (instRes.ok) {
           const inst = await instRes.json()
@@ -385,9 +436,11 @@ export default function SettingsPage() {
           const permsData = await settingsPermRes.json().catch(() => ({}))
           setSettingsPermissions({
             editInstitutionSettings: !!permsData?.permissions?.editInstitutionSettings,
+            editBranchFinancialInfo: !!permsData?.permissions?.editBranchFinancialInfo,
             editInstitutionInfo: !!permsData?.permissions?.editInstitutionInfo,
             editBranchInfo: !!permsData?.permissions?.editBranchInfo,
             editRolePermissions: !!permsData?.permissions?.editRolePermissions,
+            isSuperAdmin: !!permsData?.permissions?.isSuperAdmin,
           })
         }
         if (emailSettingsRes.ok) {
@@ -399,6 +452,7 @@ export default function SettingsPage() {
               fromEmail: String(s.fromEmail || ""),
               replyToEmail: String(s.replyToEmail || ""),
               domain: String(s.domain || ""),
+              mailgunRegion: s.mailgunRegion === "eu" ? "eu" : "us",
               apiKey: "",
               smtpHost: String(s.smtpHost || ""),
               smtpPort: s.smtpPort != null ? String(s.smtpPort) : "587",
@@ -408,6 +462,66 @@ export default function SettingsPage() {
               hasApiKey: Boolean(s.hasApiKey),
               apiKeyMasked: s.apiKeyMasked ? String(s.apiKeyMasked) : null,
               hasSmtpPassword: Boolean(s.hasSmtpPassword),
+            })
+          }
+        }
+        if (whatsappSettingsRes.ok) {
+          const waData = await whatsappSettingsRes.json().catch(() => ({}))
+          const w = waData?.settings
+          if (w) {
+            setWhatsappSettings({
+              ...DEFAULT_WHATSAPP_SETTINGS_FORM,
+              mode: w.mode === "service_api" ? "service_api" : "own_waba",
+              provider: w.provider || "meta_cloud",
+              phoneNumberId: String(w.phoneNumberId || ""),
+              wabaId: String(w.wabaId || ""),
+              apiVersion: String(w.apiVersion || "v21.0"),
+              accessToken: "",
+              appSecret: "",
+              webhookVerifyToken: String(w.webhookVerifyToken || ""),
+              accountSid: String(w.accountSid || ""),
+              apiKey: "",
+              senderNumber: String(w.senderNumber || ""),
+              apiBaseUrl: String(w.apiBaseUrl || ""),
+              defaultLanguage: String(w.defaultLanguage || "en_US"),
+              defaultCountryCode: String(w.defaultCountryCode || "+256"),
+              templateMap: {
+                ...DEFAULT_WHATSAPP_SETTINGS_FORM.templateMap,
+                ...(w.templateMap || {}),
+              },
+              triggers: {
+                ...DEFAULT_WHATSAPP_SETTINGS_FORM.triggers,
+                ...(w.triggers || {}),
+              },
+              isActive: Boolean(w.isActive),
+              hasAccessToken: Boolean(w.hasAccessToken),
+              accessTokenMasked: w.accessTokenMasked ? String(w.accessTokenMasked) : null,
+              hasAppSecret: Boolean(w.hasAppSecret),
+              hasApiKey: Boolean(w.hasApiKey),
+              apiKeyMasked: w.apiKeyMasked ? String(w.apiKeyMasked) : null,
+            })
+          }
+        }
+        if (smsSettingsRes.ok) {
+          const smsData = await smsSettingsRes.json().catch(() => ({}))
+          const sm = smsData?.settings
+          if (sm) {
+            setSmsSettings({
+              ...DEFAULT_SMS_SETTINGS_FORM,
+              provider: sm.provider || "africastalking",
+              environment: sm.environment === "production" ? "production" : "sandbox",
+              senderId: String(sm.senderId || ""),
+              username: String(sm.username || ""),
+              apiKey: "",
+              apiBaseUrl: String(sm.apiBaseUrl || ""),
+              defaultCountryCode: String(sm.defaultCountryCode || "+256"),
+              triggers: {
+                ...DEFAULT_SMS_SETTINGS_FORM.triggers,
+                ...(sm.triggers || {}),
+              },
+              isActive: Boolean(sm.isActive),
+              hasApiKey: Boolean(sm.hasApiKey),
+              apiKeyMasked: sm.apiKeyMasked ? String(sm.apiKeyMasked) : null,
             })
           }
         }
@@ -463,110 +577,6 @@ export default function SettingsPage() {
     }
   }, [activeTab, toast])
 
-  const accountTypeTabFilters: Filter[] = useMemo(
-    () => [
-      { label: "All Account Types", value: "" },
-      { value: "Active", label: "Active" },
-      { value: "Inactive", label: "Inactive" },
-      { value: "Suspended", label: "Suspended" },
-    ],
-    [],
-  )
-
-  const accountTypesFilterFields: FilterField[] = useMemo(
-    () => [
-      {
-        field: "search",
-        label: "Search by account type name",
-        type: "text",
-      },
-      {
-        field: "status",
-        label: "Status",
-        options: [
-          { value: "Active", label: "Active" },
-          { value: "Inactive", label: "Inactive" },
-          { value: "Suspended", label: "Suspended" },
-        ],
-        multiple: false,
-        type: "select",
-      },
-      {
-        field: "auto_bill_savings",
-        label: "Auto-Bill Savings",
-        options: [
-          { value: "true", label: "Enabled" },
-          { value: "false", label: "Disabled" },
-        ],
-        multiple: false,
-        type: "select",
-      },
-    ],
-    [],
-  )
-
-  const loadAccountTypes = useCallback(async (queryParams?: Record<string, any>) => {
-    setLoadingAccountTypes(true)
-    try {
-      const params = new URLSearchParams()
-      params.set("status", "all")
-      if (queryParams) {
-        Object.entries(queryParams).forEach(([key, value]) => {
-          if (value !== undefined && value !== null && String(value).trim() !== "") {
-            params.set(key, String(value))
-          }
-        })
-      }
-      const res = await fetch(`/api/institution/account-types?${params.toString()}`, { cache: "no-store" })
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}))
-        toast({
-          title: "Unable to load account types",
-          description: typeof body?.error === "string" ? body.error : "Request failed",
-          variant: "destructive",
-        })
-        return
-      }
-      const data = await res.json()
-      setAccountTypes(data.accountTypes || [])
-    } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "Request failed"
-      toast({ title: "Unable to load account types", description: message, variant: "destructive" })
-    } finally {
-      setLoadingAccountTypes(false)
-    }
-  }, [toast])
-
-  const handleAccountTypesQueryParamsChange = useCallback(
-    (params: object) => {
-      const normalized: Record<string, string> = {}
-      Object.entries(params || {}).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && String(v).trim() !== "") {
-          normalized[k] = String(v)
-        }
-      })
-      setAccountTypeActiveFilters(normalized)
-      setAccountTypesPage(0)
-      loadAccountTypes(params)
-    },
-    [loadAccountTypes],
-  )
-
-  const handleAccountTypesPageChange = (_: unknown, newPage: number) => {
-    setAccountTypesPage(newPage)
-  }
-
-  const handleAccountTypesRowsPerPageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const nextRows = parseInt(e.target.value, 10)
-    setAccountTypesPage(0)
-    setAccountTypesRowsPerPage(nextRows)
-  }
-
-  useEffect(() => {
-    if (activeTab !== "account_types") return
-    loadAccountTypes()
-  }, [activeTab, loadAccountTypes])
-
   const loadSavingsPlan = useCallback(async () => {
     setLoadingSavingsPlan(true)
     try {
@@ -621,7 +631,7 @@ export default function SettingsPage() {
     savingsPlanForm.auto_savings_day,
   ])
 
-  const handleSaveSavingsPlan = async () => {
+  const handleSaveSavingsPlan = async (): Promise<boolean> => {
     setIsSavingSavingsPlan(true)
     try {
       const res = await fetch("/api/institution/savings-plan", {
@@ -641,156 +651,16 @@ export default function SettingsPage() {
       if (data?.savingsPlan) {
         setSavingsPlan(data.savingsPlan)
       }
+      return true
     } catch (e: unknown) {
       toast({
         title: "Error",
         description: e instanceof Error ? e.message : "Failed to save savings plan",
         variant: "destructive",
       })
+      return false
     } finally {
       setIsSavingSavingsPlan(false)
-    }
-  }
-
-  const filteredAccountTypes = useMemo(() => {
-    return accountTypes.filter((at) => {
-      const search = (accountTypeActiveFilters.search || "").toLowerCase().trim()
-      if (search && !at.account_name.toLowerCase().includes(search)) {
-        return false
-      }
-      const status = accountTypeActiveFilters.status || ""
-      if (status && status !== "all" && at.status !== status) {
-        return false
-      }
-      const autoBill = accountTypeActiveFilters.auto_bill_savings || ""
-      if (autoBill && autoBill !== "all" && String(at.auto_bill_savings) !== autoBill) {
-        return false
-      }
-      return true
-    })
-  }, [accountTypes, accountTypeActiveFilters])
-
-  const paginatedAccountTypes = useMemo(() => {
-    const start = accountTypesPage * accountTypesRowsPerPage
-    return filteredAccountTypes.slice(start, start + accountTypesRowsPerPage)
-  }, [filteredAccountTypes, accountTypesPage, accountTypesRowsPerPage])
-
-  const accountTypesColumns = useMemo<DataTableColumn<AccountTypeRow>[]>(
-    () => [
-      {
-        key: "account_name",
-        header: "Account Name",
-        render: (row) => <span className="font-semibold text-foreground">{row.account_name}</span>,
-      },
-      {
-        key: "auto_bill_savings",
-        header: "Auto-Bill Savings",
-        render: (row) => (
-          <Badge
-            variant="outline"
-            className={
-              row.auto_bill_savings === "true"
-                ? "border-brand/30 bg-brand/15 text-brand"
-                : "border-border bg-muted/50 text-muted-foreground"
-            }
-          >
-            {row.auto_bill_savings === "true" ? "Enabled" : "Disabled"}
-          </Badge>
-        ),
-      },
-      {
-        key: "status",
-        header: "Status",
-        render: (row) => (
-          <span
-            className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-              row.status === "Active"
-                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                : "bg-muted text-muted-foreground"
-            }`}
-          >
-            {row.status}
-          </span>
-        ),
-      },
-      {
-        key: "accounts_count",
-        header: "Accounts Linked",
-        render: (row) => <span className="text-muted-foreground">{row.accounts_count ?? 0}</span>,
-      },
-      {
-        key: "actions",
-        header: "Actions",
-        headerClassName: "text-right",
-        cellClassName: "text-right",
-        render: (row) => (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation()
-              setEditingAccountType(row)
-              setAccountTypeFormName(row.account_name)
-              setAccountTypeFormStatus(row.status || "Active")
-              setAccountTypeFormAutoBill(row.auto_bill_savings || "false")
-              setIsAddAccountTypeOpen(true)
-            }}
-            disabled={!canEditInstitutionConfig}
-            className="h-8 px-2 text-foreground hover:bg-brand/10 hover:text-brand"
-          >
-            <Pencil className="h-4 w-4 mr-1" />
-            Edit
-          </Button>
-        ),
-      },
-    ],
-    [canEditInstitutionConfig],
-  )
-
-  const handleSaveAccountType = async (isEdit: boolean) => {
-    if (!accountTypeFormName.trim()) {
-      toast({ title: "Validation Error", description: "Account type name is required.", variant: "warning" })
-      return
-    }
-    setIsSavingAccountType(true)
-    try {
-      const url = isEdit && editingAccountType ? `/api/institution/account-types/${editingAccountType.id}` : "/api/institution/account-types"
-      const method = isEdit ? "PUT" : "POST"
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          account_name: accountTypeFormName.trim(),
-          status: accountTypeFormStatus,
-          auto_bill_savings: accountTypeFormAutoBill,
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to save account type")
-      }
-      toast({
-        title: "Success",
-        description: isEdit ? "Account type updated successfully." : "Account type created successfully.",
-        variant: "success",
-      })
-      setIsAddAccountTypeOpen(false)
-      setEditingAccountType(null)
-      setAccountTypeFormName("")
-      setAccountTypeFormStatus("Active")
-      setAccountTypeFormAutoBill("false")
-
-      // Refresh list
-      const listRes = await fetch("/api/institution/account-types?status=all", { cache: "no-store" })
-      if (listRes.ok) {
-        const listData = await listRes.json()
-        setAccountTypes(listData.accountTypes || [])
-      }
-    } catch (e: unknown) {
-      const message = e instanceof Error ? e.message : "An error occurred"
-      toast({ title: "Error", description: message, variant: "destructive" })
-    } finally {
-      setIsSavingAccountType(false)
     }
   }
 
@@ -884,6 +754,9 @@ export default function SettingsPage() {
         try { updateInstitutionConfig(updated.config) } catch {}
         setConfig(updated.config)
         setInstitutionConfigDraftBackup(cloneConfig(updated.config))
+        if (updated.config.appearance) {
+          applyAppearanceToDom(updated.config.appearance, { persistLocal: true })
+        }
         void refreshStaffSession()
       }
       toast({ title: "Saved", description: "Institution settings updated.", variant: "success" })
@@ -896,31 +769,42 @@ export default function SettingsPage() {
     }
   }
 
-  const handleSaveEmailSettings = async () => {
-    if (!emailSettings.fromEmail.trim() && emailSettings.isActive) {
-      toast({ title: "Validation", description: "From email is required when email delivery is active.", variant: "warning" })
-      return
-    }
-    if (emailSettings.provider === "mailgun" && !emailSettings.domain.trim() && emailSettings.isActive) {
-      toast({ title: "Validation", description: "Mailgun domain is required when email delivery is active.", variant: "warning" })
-      return
-    }
-    if (
-      emailSettings.provider === "mailgun" &&
-      !emailSettings.hasApiKey &&
-      !emailSettings.apiKey.trim() &&
-      emailSettings.isActive
-    ) {
-      toast({ title: "Validation", description: "API key is required when email delivery is active.", variant: "warning" })
-      return
-    }
-    if (emailSettings.provider === "smtp" && !emailSettings.smtpHost.trim() && emailSettings.isActive) {
-      toast({ title: "Validation", description: "SMTP host is required when email delivery is active.", variant: "warning" })
-      return
-    }
-    if (emailSettings.provider === "smtp" && !emailSettings.smtpPort.trim() && emailSettings.isActive) {
-      toast({ title: "Validation", description: "SMTP port is required when email delivery is active.", variant: "warning" })
-      return
+  const handleSaveEmailSettings = async (): Promise<boolean> => {
+    if (emailSettings.isActive) {
+      if (!emailSettings.fromEmail.trim()) {
+        toast({ title: "Validation", description: "From email is required when email delivery is active.", variant: "warning" })
+        return false
+      }
+      if (emailSettings.provider === "mailgun" && !emailSettings.domain.trim()) {
+        toast({ title: "Validation", description: "Mailgun domain is required when email delivery is active.", variant: "warning" })
+        return false
+      }
+      if (
+        emailSettings.provider !== "smtp" &&
+        !emailSettings.hasApiKey &&
+        !emailSettings.apiKey.trim()
+      ) {
+        toast({ title: "Validation", description: "Provider API key is required when email delivery is active.", variant: "warning" })
+        return false
+      }
+      if (emailSettings.provider === "smtp") {
+        if (!emailSettings.smtpHost.trim()) {
+          toast({ title: "Validation", description: "SMTP host is required when email delivery is active.", variant: "warning" })
+          return false
+        }
+        if (!emailSettings.smtpPort.trim() || Number(emailSettings.smtpPort) <= 0) {
+          toast({ title: "Validation", description: "Valid SMTP port is required when email delivery is active.", variant: "warning" })
+          return false
+        }
+        if (!emailSettings.smtpUsername.trim()) {
+          toast({ title: "Validation", description: "SMTP username is required when email delivery is active.", variant: "warning" })
+          return false
+        }
+        if (!emailSettings.hasSmtpPassword && !emailSettings.smtpPassword.trim()) {
+          toast({ title: "Validation", description: "SMTP password is required when email delivery is active.", variant: "warning" })
+          return false
+        }
+      }
     }
 
     setIsSavingEmailSettings(true)
@@ -933,6 +817,7 @@ export default function SettingsPage() {
           fromEmail: emailSettings.fromEmail.trim() || null,
           replyToEmail: emailSettings.replyToEmail.trim() || null,
           domain: emailSettings.domain.trim() || null,
+          mailgunRegion: emailSettings.mailgunRegion || "us",
           apiKey: emailSettings.apiKey.trim() || null,
           smtpHost: emailSettings.smtpHost.trim() || null,
           smtpPort: emailSettings.smtpPort.trim() ? Number(emailSettings.smtpPort) : null,
@@ -953,6 +838,7 @@ export default function SettingsPage() {
           fromEmail: String(s.fromEmail || ""),
           replyToEmail: String(s.replyToEmail || ""),
           domain: String(s.domain || ""),
+          mailgunRegion: s.mailgunRegion === "eu" ? "eu" : "us",
           apiKey: "",
           smtpHost: String(s.smtpHost || ""),
           smtpPort: s.smtpPort != null ? String(s.smtpPort) : prev.smtpPort,
@@ -964,39 +850,309 @@ export default function SettingsPage() {
           hasSmtpPassword: Boolean(s.hasSmtpPassword),
         }))
       }
-      toast({ title: "Saved", description: "Email delivery settings updated.", variant: "success" })
+      toast({ title: "Saved", description: "Email delivery settings updated and encrypted.", variant: "success" })
+      return true
     } catch (e: unknown) {
       toast({
         title: "Error",
         description: e instanceof Error ? e.message : "Failed to save email settings",
         variant: "destructive",
       })
+      return false
     } finally {
       setIsSavingEmailSettings(false)
     }
   }
 
-  const handleSendTestEmail = async () => {
+  const handleSendTestEmail = async (recipientEmail?: string) => {
     setIsSendingTestEmail(true)
     try {
-      const res = await fetch("/api/institution/email-settings/test", { method: "POST" })
+      const res = await fetch("/api/institution/email-settings/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(recipientEmail ? { to: recipientEmail } : {}),
+          mode: "direct",
+        }),
+      })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
-        throw new Error(String(data?.error || "Failed to queue test email"))
+        throw new Error(String(data?.error || "Failed to send test email"))
       }
       toast({
-        title: "Test email queued",
-        description: `A test message was queued for ${String(data?.to || "your staff email")}. Ensure workers are running.`,
+        title: "Test email sent",
+        description: `Verified and delivered to ${String(data?.to || "your staff email")} via ${String(data?.provider || emailSettings.provider).toUpperCase()}.`,
         variant: "success",
       })
     } catch (e: unknown) {
       toast({
-        title: "Error",
+        title: "Test email failed",
         description: e instanceof Error ? e.message : "Failed to send test email",
         variant: "destructive",
       })
     } finally {
       setIsSendingTestEmail(false)
+    }
+  }
+
+  const handleSaveWhatsAppSettings = async (): Promise<boolean> => {
+    if (whatsappSettings.isActive) {
+      if (whatsappSettings.provider === "meta_cloud") {
+        if (!whatsappSettings.phoneNumberId.trim()) {
+          toast({ title: "Validation", description: "Phone Number ID is required for Own WABA.", variant: "warning" })
+          return false
+        }
+        if (!whatsappSettings.hasAccessToken && !whatsappSettings.accessToken.trim()) {
+          toast({ title: "Validation", description: "Permanent Access Token is required for Own WABA.", variant: "warning" })
+          return false
+        }
+      } else if (whatsappSettings.provider === "twilio") {
+        if (!whatsappSettings.accountSid.trim() || (!whatsappSettings.hasApiKey && !whatsappSettings.apiKey.trim()) || !whatsappSettings.senderNumber.trim()) {
+          toast({ title: "Validation", description: "Twilio Account SID, Auth Token, and Sender Number are required.", variant: "warning" })
+          return false
+        }
+      } else if (whatsappSettings.provider === "infobip") {
+        if (!whatsappSettings.apiBaseUrl.trim() || (!whatsappSettings.hasApiKey && !whatsappSettings.apiKey.trim()) || !whatsappSettings.senderNumber.trim()) {
+          toast({ title: "Validation", description: "Infobip Base URL, API Key, and Sender Number are required.", variant: "warning" })
+          return false
+        }
+      } else if (whatsappSettings.provider === "360dialog") {
+        if (!whatsappSettings.hasApiKey && !whatsappSettings.apiKey.trim()) {
+          toast({ title: "Validation", description: "360dialog D360-API-KEY is required.", variant: "warning" })
+          return false
+        }
+      } else if (whatsappSettings.provider === "africastalking") {
+        if (!whatsappSettings.accountSid.trim() || (!whatsappSettings.hasApiKey && !whatsappSettings.apiKey.trim()) || !whatsappSettings.senderNumber.trim()) {
+          toast({ title: "Validation", description: "Africa's Talking Username, API Key, and WhatsApp Number are required.", variant: "warning" })
+          return false
+        }
+      } else if (whatsappSettings.provider === "custom_http" && !whatsappSettings.apiBaseUrl.trim()) {
+        toast({ title: "Validation", description: "Custom HTTP Gateway Endpoint URL is required.", variant: "warning" })
+        return false
+      }
+    }
+
+    setIsSavingWhatsAppSettings(true)
+    try {
+      const res = await fetch("/api/institution/whatsapp-settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: whatsappSettings.mode,
+          provider: whatsappSettings.provider,
+          phoneNumberId: whatsappSettings.phoneNumberId.trim() || null,
+          wabaId: whatsappSettings.wabaId.trim() || null,
+          apiVersion: whatsappSettings.apiVersion.trim() || "v21.0",
+          accessToken: whatsappSettings.accessToken.trim() || null,
+          appSecret: whatsappSettings.appSecret.trim() || null,
+          webhookVerifyToken: whatsappSettings.webhookVerifyToken.trim() || null,
+          accountSid: whatsappSettings.accountSid.trim() || null,
+          apiKey: whatsappSettings.apiKey.trim() || null,
+          senderNumber: whatsappSettings.senderNumber.trim() || null,
+          apiBaseUrl: whatsappSettings.apiBaseUrl.trim() || null,
+          defaultLanguage: whatsappSettings.defaultLanguage.trim() || "en_US",
+          defaultCountryCode: whatsappSettings.defaultCountryCode.trim() || "+256",
+          templateMap: whatsappSettings.templateMap,
+          triggers: whatsappSettings.triggers,
+          isActive: whatsappSettings.isActive,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(String(data?.error || "Failed to save WhatsApp settings"))
+      }
+      const w = data?.settings
+      if (w) {
+        setWhatsappSettings({
+          ...DEFAULT_WHATSAPP_SETTINGS_FORM,
+          mode: w.mode === "service_api" ? "service_api" : "own_waba",
+          provider: w.provider || "meta_cloud",
+          phoneNumberId: String(w.phoneNumberId || ""),
+          wabaId: String(w.wabaId || ""),
+          apiVersion: String(w.apiVersion || "v21.0"),
+          accessToken: "",
+          appSecret: "",
+          webhookVerifyToken: String(w.webhookVerifyToken || ""),
+          accountSid: String(w.accountSid || ""),
+          apiKey: "",
+          senderNumber: String(w.senderNumber || ""),
+          apiBaseUrl: String(w.apiBaseUrl || ""),
+          defaultLanguage: String(w.defaultLanguage || "en_US"),
+          defaultCountryCode: String(w.defaultCountryCode || "+256"),
+          templateMap: {
+            ...DEFAULT_WHATSAPP_SETTINGS_FORM.templateMap,
+            ...(w.templateMap || {}),
+          },
+          triggers: {
+            ...DEFAULT_WHATSAPP_SETTINGS_FORM.triggers,
+            ...(w.triggers || {}),
+          },
+          isActive: Boolean(w.isActive),
+          hasAccessToken: Boolean(w.hasAccessToken),
+          accessTokenMasked: w.accessTokenMasked ? String(w.accessTokenMasked) : null,
+          hasAppSecret: Boolean(w.hasAppSecret),
+          hasApiKey: Boolean(w.hasApiKey),
+          apiKeyMasked: w.apiKeyMasked ? String(w.apiKeyMasked) : null,
+        })
+      }
+      toast({
+        title: "Saved",
+        description: "WhatsApp channel settings updated and encrypted.",
+        variant: "success",
+      })
+      return true
+    } catch (e: unknown) {
+      toast({
+        title: "Error",
+        description: e instanceof Error ? e.message : "Failed to save WhatsApp settings",
+        variant: "destructive",
+      })
+      return false
+    } finally {
+      setIsSavingWhatsAppSettings(false)
+    }
+  }
+
+  const handleSendTestWhatsApp = async (params: { to?: string; kind?: "template" | "text" }) => {
+    setIsSendingTestWhatsApp(true)
+    try {
+      const res = await fetch("/api/institution/whatsapp-settings/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(params),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(String(data?.error || "Failed to send test WhatsApp message"))
+      }
+      toast({
+        title: "Test WhatsApp sent",
+        description: `Sent to ${String(data?.to || "recipient")} via ${String(data?.provider || whatsappSettings.provider).toUpperCase()}. Check Reports → Channel Logs for delivery status.`,
+        variant: "success",
+      })
+    } catch (e: unknown) {
+      toast({
+        title: "Test WhatsApp failed",
+        description: e instanceof Error ? e.message : "Failed to send test WhatsApp message",
+        variant: "destructive",
+      })
+    } finally {
+      setIsSendingTestWhatsApp(false)
+    }
+  }
+
+  const handleSaveSmsSettings = async (): Promise<boolean> => {
+    if (smsSettings.isActive) {
+      if (smsSettings.provider === "africastalking" || smsSettings.provider === "egosms") {
+        if (!smsSettings.username.trim() || (!smsSettings.hasApiKey && !smsSettings.apiKey.trim())) {
+          toast({ title: "Validation", description: "Username and API key / password are required when SMS is active.", variant: "warning" })
+          return false
+        }
+      } else if (smsSettings.provider === "twilio") {
+        if (!smsSettings.username.trim() || (!smsSettings.hasApiKey && !smsSettings.apiKey.trim()) || !smsSettings.senderId.trim()) {
+          toast({ title: "Validation", description: "Twilio Account SID, Auth Token, and From Number are required.", variant: "warning" })
+          return false
+        }
+      } else if (smsSettings.provider === "infobip") {
+        if (!smsSettings.apiBaseUrl.trim() || (!smsSettings.hasApiKey && !smsSettings.apiKey.trim())) {
+          toast({ title: "Validation", description: "Infobip Base URL and API Key are required.", variant: "warning" })
+          return false
+        }
+      } else if (smsSettings.provider === "termii") {
+        if (!smsSettings.senderId.trim() || (!smsSettings.hasApiKey && !smsSettings.apiKey.trim())) {
+          toast({ title: "Validation", description: "Termii Sender ID and API Key are required.", variant: "warning" })
+          return false
+        }
+      } else if (smsSettings.provider === "custom" && !smsSettings.apiBaseUrl.trim()) {
+        toast({ title: "Validation", description: "Custom SMS Gateway Endpoint URL is required.", variant: "warning" })
+        return false
+      }
+    }
+
+    setIsSavingSmsSettings(true)
+    try {
+      const res = await fetch("/api/institution/sms-settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: smsSettings.provider,
+          environment: smsSettings.environment,
+          senderId: smsSettings.senderId.trim() || null,
+          username: smsSettings.username.trim() || null,
+          apiKey: smsSettings.apiKey.trim() || null,
+          apiBaseUrl: smsSettings.apiBaseUrl.trim() || null,
+          defaultCountryCode: smsSettings.defaultCountryCode.trim() || "+256",
+          triggers: smsSettings.triggers,
+          isActive: smsSettings.isActive,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(String(data?.error || "Failed to save SMS settings"))
+      }
+      const sm = data?.settings
+      if (sm) {
+        setSmsSettings({
+          ...DEFAULT_SMS_SETTINGS_FORM,
+          provider: sm.provider || "africastalking",
+          environment: sm.environment === "production" ? "production" : "sandbox",
+          senderId: String(sm.senderId || ""),
+          username: String(sm.username || ""),
+          apiKey: "",
+          apiBaseUrl: String(sm.apiBaseUrl || ""),
+          defaultCountryCode: String(sm.defaultCountryCode || "+256"),
+          triggers: {
+            ...DEFAULT_SMS_SETTINGS_FORM.triggers,
+            ...(sm.triggers || {}),
+          },
+          isActive: Boolean(sm.isActive),
+          hasApiKey: Boolean(sm.hasApiKey),
+          apiKeyMasked: sm.apiKeyMasked ? String(sm.apiKeyMasked) : null,
+        })
+      }
+      toast({
+        title: "Saved",
+        description: "SMS gateway settings updated and encrypted.",
+        variant: "success",
+      })
+      return true
+    } catch (e: unknown) {
+      toast({
+        title: "Error",
+        description: e instanceof Error ? e.message : "Failed to save SMS settings",
+        variant: "destructive",
+      })
+      return false
+    } finally {
+      setIsSavingSmsSettings(false)
+    }
+  }
+
+  const handleSendTestSms = async (params: { to?: string; message?: string }) => {
+    setIsSendingTestSms(true)
+    try {
+      const res = await fetch("/api/institution/sms-settings/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(params),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(String(data?.error || "Failed to send test SMS"))
+      }
+      toast({
+        title: "Test SMS sent",
+        description: `Sent to ${String(data?.to || "recipient")} via ${String(data?.provider || smsSettings.provider).toUpperCase()}. Check Reports → Channel Logs for delivery status.`,
+        variant: "success",
+      })
+    } catch (e: unknown) {
+      toast({
+        title: "Test SMS failed",
+        description: e instanceof Error ? e.message : "Failed to send test SMS",
+        variant: "destructive",
+      })
+    } finally {
+      setIsSendingTestSms(false)
     }
   }
 
@@ -1015,13 +1171,18 @@ export default function SettingsPage() {
   }
 
   const terminology = getInstitutionTerminology()
-  const tabMeta: Record<
-    "general" | "loan" | "penalties" | "shares" | "savings_plan" | "account_types" | "organization" | "admin" | "permissions",
-    { title: string; subtitle: string }
-  > = {
+  const tabMeta: Record<SettingsTabKey, { title: string; subtitle: string }> = {
+    appearance: {
+      title: "Appearance",
+      subtitle: "Customize light/dark mode, brand accent palette, and display density.",
+    },
+    notifications: {
+      title: "Notifications",
+      subtitle: "Configure staff operational alerts and automated member reminder schedules.",
+    },
     general: {
-      title: "General Configuration",
-      subtitle: "Core institution preferences and member defaults.",
+      title: "General",
+      subtitle: "Core institution preferences, modules, branding, and branch details.",
     },
     loan: {
       title: "Loan Policies",
@@ -1032,16 +1193,44 @@ export default function SettingsPage() {
       subtitle: "Define late-penalty values and recurrence periods.",
     },
     shares: {
-      title: "Shares Workspace",
+      title: "Shares",
       subtitle: "Enable shares and set share pricing requirements.",
     },
+    templates: {
+      title: "Document Templates",
+      subtitle: "Standardize document numbering prefixes, PDF branding, and layouts.",
+    },
     savings_plan: {
-      title: "Savings Plan Schedule",
+      title: "Savings Plan",
       subtitle: "Configure automated savings billing frequency, days, and start dates.",
     },
-    account_types: {
-      title: "Savings Account Types",
-      subtitle: "Manage branch account types and savings auto-billing configuration.",
+    email: {
+      title: "Email Delivery",
+      subtitle: "Configure Mailgun or SMTP settings for transactional member emails.",
+    },
+    sms: {
+      title: "SMS Gateway",
+      subtitle: "Prepare SMS provider credentials and automated member SMS alerts.",
+    },
+    whatsapp: {
+      title: "WhatsApp",
+      subtitle: "Configure WhatsApp Business Cloud API credentials and message templates.",
+    },
+    security: {
+      title: "Security",
+      subtitle: "Enforce 2FA, password policies, session timeouts, IP allowlists, and dual approvals.",
+    },
+    integrations: {
+      title: "API & Webhooks",
+      subtitle: "Manage REST API access, outbound webhooks, and third-party connectors.",
+    },
+    audit_data: {
+      title: "Audit & Data",
+      subtitle: "Configure compliance audit retention, automated backups, and bulk exports.",
+    },
+    billing: {
+      title: "Billing & Payments",
+      subtitle: "Manage workspace billing preferences and Mobile Money / card payment gateways.",
     },
     organization: {
       title: "Organization Profile",
@@ -1057,25 +1246,34 @@ export default function SettingsPage() {
     },
   }
   const isSaccoOrMfi = institution?.type === "SACCO" || institution?.type === "MFI"
-  const canEditTab = (tab: "general" | "loan" | "penalties" | "shares" | "savings_plan" | "account_types" | "organization" | "permissions"): boolean => {
+  const canEditTab = (tab: SettingsTabKey): boolean => {
     if (tab === "organization") return canEditOrganizationProfile
     if (tab === "permissions") return settingsPermissions.editRolePermissions
     return canEditInstitutionConfig
   }
   const workspaceItems: Array<{
-    key: "general" | "loan" | "penalties" | "shares" | "savings_plan" | "account_types" | "organization" | "admin" | "permissions"
+    key: SettingsTabKey
     title: string
     subtitle: string
     category: "Core" | "Profile"
     icon: any
     visible?: boolean
   }> = [
+    { key: "appearance", title: "Appearance", subtitle: "Theme mode and accent palette", category: "Profile", icon: Palette },
+    { key: "notifications", title: "Notifications", subtitle: "Alerts, digests and reminders", category: "Profile", icon: BellRing },
     { key: "general", title: "General", subtitle: "Currency, modules and membership", category: "Core", icon: SettingsIcon },
     { key: "loan", title: "Loan Policies", subtitle: "Loan and invoice behavior", category: "Core", icon: SlidersHorizontal },
     { key: "penalties", title: "Penalty Rules", subtitle: "Late penalties and periods", category: "Core", icon: ShieldAlert },
-    { key: "shares", title: "Shares Workspace", subtitle: "Share limits and value setup", category: "Core", icon: DollarSign, visible: isSaccoOrMfi },
+    { key: "shares", title: "Shares", subtitle: "Share limits and value setup", category: "Core", icon: DollarSign, visible: isSaccoOrMfi },
+    { key: "templates", title: "Templates", subtitle: "Numbering and PDF branding", category: "Core", icon: FileText },
     { key: "savings_plan", title: "Savings Plan", subtitle: "Billing day, frequency and schedule", category: "Core", icon: Calendar, visible: isSaccoOrMfi },
-    { key: "account_types", title: "Account Types", subtitle: "Savings account types & auto-billing", category: "Core", icon: Tags, visible: isSaccoOrMfi },
+    { key: "email", title: "Email", subtitle: "Transactional email provider & SMTP", category: "Core", icon: Mail },
+    { key: "sms", title: "SMS", subtitle: "SMS gateway credentials & triggers", category: "Core", icon: MessageSquare },
+    { key: "whatsapp", title: "WhatsApp", subtitle: "WhatsApp Business Cloud API", category: "Core", icon: MessageCircle },
+    { key: "security", title: "Security", subtitle: "2FA, passwords, sessions & approvals", category: "Core", icon: Lock },
+    { key: "integrations", title: "API & Webhooks", subtitle: "REST API, webhooks & connectors", category: "Core", icon: Webhook },
+    { key: "audit_data", title: "Audit & Data", subtitle: "Compliance logs, backups & exports", category: "Core", icon: Database },
+    { key: "billing", title: "Billing & Payments", subtitle: "Plan & payment gateway connectors", category: "Profile", icon: CreditCard },
     { key: "organization", title: "Organization Profile", subtitle: "Legal and contact details", category: "Profile", icon: Building2, visible: false },
     { key: "admin", title: "Institution Admins", subtitle: "Admins and staff directory", category: "Profile", icon: User },
     {
@@ -1161,28 +1359,49 @@ export default function SettingsPage() {
   }, [rolePermPayload, selectedRoleId, draftRolePermissionIds])
 
   useEffect(() => {
-    if (!institutionEditWorkspace) return
-    const activeWorkspace =
-      activeTab === "general" || activeTab === "loan" || activeTab === "penalties" || activeTab === "shares"
-        ? activeTab
-        : null
-    if (activeWorkspace && activeWorkspace !== institutionEditWorkspace) {
-      if (institutionConfigDraftBackup) setConfig(cloneConfig(institutionConfigDraftBackup))
+    if (institutionEditWorkspace && institutionEditWorkspace !== activeTab) {
+      if (institutionConfigDraftBackup) {
+        setConfig(cloneConfig(institutionConfigDraftBackup))
+        if (institutionEditWorkspace === "appearance" && institutionConfigDraftBackup.appearance) {
+          applyAppearanceToDom(institutionConfigDraftBackup.appearance, { persistLocal: true })
+        }
+      }
+      if (branchProfileDraftBackup) {
+        setBranchProfile(JSON.parse(JSON.stringify(branchProfileDraftBackup)) as BranchProfile)
+        setBranchProfileDraftBackup(null)
+      }
       setInstitutionEditWorkspace(null)
     }
-  }, [activeTab, institutionEditWorkspace, institutionConfigDraftBackup])
+    if (isEditingSavingsPlan && activeTab !== "savings_plan") {
+      if (savingsPlanBackup) setSavingsPlanForm(savingsPlanBackup)
+      setAutoSavingsDayMode(autoSavingsDayModeBackup)
+      setIsEditingSavingsPlan(false)
+    }
+    if (isEditingEmail && activeTab !== "email") {
+      if (emailSettingsBackup) setEmailSettings(emailSettingsBackup)
+      setIsEditingEmail(false)
+    }
+    if (isEditingWhatsApp && activeTab !== "whatsapp") {
+      if (whatsappSettingsBackup) setWhatsappSettings(whatsappSettingsBackup)
+      setIsEditingWhatsApp(false)
+    }
+    if (isEditingSms && activeTab !== "sms") {
+      if (smsSettingsBackup) setSmsSettings(smsSettingsBackup)
+      setIsEditingSms(false)
+    }
+    if (activeDraftEditTab && activeDraftEditTab !== activeTab) {
+      setActiveDraftEditTab(null)
+    }
+    if (isEditingPermissions && activeTab !== "permissions") {
+      if (rolePermPayload && selectedRoleId) {
+        setDraftRolePermissionIds([...(rolePermPayload.rolePermissionIds[selectedRoleId] || [])])
+      }
+      setIsEditingPermissions(false)
+    }
+  }, [activeTab])
 
   if (!institution || !config) {
-    return (
-      <>
-        <div className="flex min-h-[70vh] w-full items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-muted-foreground">Loading settings...</p>
-          </div>
-        </div>
-      </>
-    )
+    return <PageLoader message="Loading settings…" />
   }
 
   const setOrgField = (field: keyof InstitutionOrg, value: string) => {
@@ -1239,7 +1458,9 @@ export default function SettingsPage() {
   const actorIsSuperForPerms = !!rolePermPayload?.actorIsSuperAdmin
 
   const isPermissionLockedForRole = (perm: RolePermissionCatalogRow) =>
-    perm.name === "edit_role_permissions" && isAdminBranchRole && !actorIsSuperForPerms
+    (perm.name === "edit_role_permissions" || perm.name === "nav_settings") &&
+    isAdminBranchRole &&
+    !actorIsSuperForPerms
 
   const handleToggleRolePermission = (perm: RolePermissionCatalogRow) => {
     if (isPermissionLockedForRole(perm)) return
@@ -1252,12 +1473,12 @@ export default function SettingsPage() {
     setDraftRolePermissionIds([...(rolePermPayload?.rolePermissionIds[id] || [])])
   }
 
-  const handleSaveRolePermissions = async () => {
+  const handleSaveRolePermissions = async (): Promise<boolean> => {
     if (!settingsPermissions.editRolePermissions) {
       toast({ title: "Access denied", description: "You do not have permission to edit role permissions.", variant: "warning" })
-      return
+      return false
     }
-    if (!selectedRoleId || rolePermLoading || isSavingRolePermissions) return
+    if (!selectedRoleId || rolePermLoading || isSavingRolePermissions) return false
     setIsSavingRolePermissions(true)
     try {
       const res = await fetch("/api/institution/role-permissions", {
@@ -1272,17 +1493,28 @@ export default function SettingsPage() {
         prev ? { ...prev, rolePermissionIds: { ...prev.rolePermissionIds, [selectedRoleId]: nextIds } } : prev,
       )
       setDraftRolePermissionIds(nextIds)
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event(NAV_PERMISSIONS_UPDATED_EVENT))
+      }
       toast({ title: "Saved", description: "Role permissions updated for this branch.", variant: "success" })
+      return true
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "Save failed"
       toast({ title: "Error", description: message, variant: "destructive" })
+      return false
     } finally {
       setIsSavingRolePermissions(false)
     }
   }
 
   const getActiveInstitutionWorkspace = (): InstitutionSettingsWorkspace | null => {
-    if (activeTab === "general" || activeTab === "loan" || activeTab === "penalties" || activeTab === "shares") return activeTab
+    if (
+      activeTab === "appearance" ||
+      activeTab === "general" ||
+      activeTab === "loan" ||
+      activeTab === "penalties" ||
+      activeTab === "shares"
+    ) return activeTab
     return null
   }
 
@@ -1303,7 +1535,12 @@ export default function SettingsPage() {
   }
 
   const handleCancelInstitutionEdit = () => {
-    if (institutionConfigDraftBackup) setConfig(cloneConfig(institutionConfigDraftBackup))
+    if (institutionConfigDraftBackup) {
+      setConfig(cloneConfig(institutionConfigDraftBackup))
+      if (institutionEditWorkspace === "appearance" && institutionConfigDraftBackup.appearance) {
+        applyAppearanceToDom(institutionConfigDraftBackup.appearance, { persistLocal: true })
+      }
+    }
     if (branchProfileDraftBackup) {
       setBranchProfile(JSON.parse(JSON.stringify(branchProfileDraftBackup)) as BranchProfile)
       setBranchProfileDraftBackup(null)
@@ -1442,552 +1679,815 @@ export default function SettingsPage() {
     }
   }
 
+  const navGroups = [
+    {
+      heading: "Preferences",
+      items: workspaceItems.filter(
+        (i) => i.visible !== false && ["appearance", "notifications"].includes(i.key),
+      ),
+    },
+    {
+      heading: "Configuration",
+      items: workspaceItems.filter(
+        (i) => i.visible !== false && ["general", "loan", "penalties", "shares", "savings_plan", "templates"].includes(i.key),
+      ),
+    },
+    {
+      heading: "Channels",
+      items: workspaceItems.filter(
+        (i) => i.visible !== false && ["email", "sms", "whatsapp"].includes(i.key),
+      ),
+    },
+    {
+      heading: "Security & System",
+      items: workspaceItems.filter(
+        (i) => i.visible !== false && ["security", "integrations", "audit_data"].includes(i.key),
+      ),
+    },
+    {
+      heading: "Workspace",
+      items: workspaceItems.filter(
+        (i) => i.visible !== false && ["billing", "admin", "permissions"].includes(i.key),
+      ),
+    },
+  ].filter((g) => g.items.length > 0)
+
+  const isDraftEditableTab =
+    activeTab === "notifications" ||
+    activeTab === "templates" ||
+    activeTab === "security" ||
+    activeTab === "integrations" ||
+    activeTab === "audit_data" ||
+    activeTab === "billing"
+
+  const isInstitutionConfigTab =
+    activeTab === "appearance" ||
+    activeTab === "general" ||
+    activeTab === "loan" ||
+    activeTab === "penalties" ||
+    activeTab === "shares"
+
+  const canEditSavingsPlan = canEditInstitutionConfig && isEditingSavingsPlan
+
+  const handleStartSavingsPlanEdit = () => {
+    setSavingsPlanBackup({ ...savingsPlanForm })
+    setAutoSavingsDayModeBackup(autoSavingsDayMode)
+    setIsEditingSavingsPlan(true)
+  }
+
+  const handleCancelSavingsPlanEdit = () => {
+    if (savingsPlanBackup) setSavingsPlanForm(savingsPlanBackup)
+    setAutoSavingsDayMode(autoSavingsDayModeBackup)
+    setIsEditingSavingsPlan(false)
+  }
+
+  const handleSaveSavingsPlanEdit = async () => {
+    const ok = await handleSaveSavingsPlan()
+    if (ok) {
+      setSavingsPlanBackup(null)
+      setIsEditingSavingsPlan(false)
+    }
+  }
+
+  const handleStartEmailEdit = () => {
+    setEmailSettingsBackup({ ...emailSettings })
+    setIsEditingEmail(true)
+  }
+
+  const handleCancelEmailEdit = () => {
+    if (emailSettingsBackup) setEmailSettings(emailSettingsBackup)
+    setIsEditingEmail(false)
+  }
+
+  const handleSaveEmailEdit = async () => {
+    const ok = await handleSaveEmailSettings()
+    if (ok) {
+      setEmailSettingsBackup(null)
+      setIsEditingEmail(false)
+    }
+  }
+
+  const handleStartWhatsAppEdit = () => {
+    setWhatsappSettingsBackup({
+      ...whatsappSettings,
+      templateMap: { ...whatsappSettings.templateMap },
+      triggers: { ...whatsappSettings.triggers },
+    })
+    setIsEditingWhatsApp(true)
+  }
+
+  const handleCancelWhatsAppEdit = () => {
+    if (whatsappSettingsBackup) setWhatsappSettings(whatsappSettingsBackup)
+    setIsEditingWhatsApp(false)
+  }
+
+  const handleSaveWhatsAppEdit = async () => {
+    const ok = await handleSaveWhatsAppSettings()
+    if (ok) {
+      setWhatsappSettingsBackup(null)
+      setIsEditingWhatsApp(false)
+    }
+  }
+
+  const handleStartSmsEdit = () => {
+    setSmsSettingsBackup({
+      ...smsSettings,
+      triggers: { ...smsSettings.triggers },
+    })
+    setIsEditingSms(true)
+  }
+
+  const handleCancelSmsEdit = () => {
+    if (smsSettingsBackup) setSmsSettings(smsSettingsBackup)
+    setIsEditingSms(false)
+  }
+
+  const handleSaveSmsEdit = async () => {
+    const ok = await handleSaveSmsSettings()
+    if (ok) {
+      setSmsSettingsBackup(null)
+      setIsEditingSms(false)
+    }
+  }
+
+  const handleCancelPermissionsEdit = () => {
+    if (rolePermPayload && selectedRoleId) {
+      setDraftRolePermissionIds([...(rolePermPayload.rolePermissionIds[selectedRoleId] || [])])
+    }
+    setIsEditingPermissions(false)
+  }
+
+  const handleSavePermissionsEdit = async () => {
+    const ok = await handleSaveRolePermissions()
+    if (ok) {
+      setIsEditingPermissions(false)
+    }
+  }
+
   return (
     <>
-      <div className="container mx-auto  py-4">
-            <div className="space-y-6">
-              <div className="rounded-2xl border border-border bg-card shadow-sm">
-                <div className="flex flex-wrap items-start justify-between gap-4 p-6 md:p-7">
-                  <div className="min-w-0 flex-1">
-                    <p className="mb-1 text-xs font-semibold tracking-wide text-brand">INSTITUTION SETTINGS</p>
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">Control Center</h1>
-                    <p className="mt-1 text-muted-foreground">
-                      Manage policies, automation, and organization profile for your {terminology.type.toLowerCase()}.
+      <div className="w-full py-2">
+        <div className="space-y-8">
+          {/* Top Breadcrumb Bar (Screenshot-inspired) */}
+          <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+            <div className="flex items-center gap-2 text-sm min-w-0">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">Settings</h1>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/70" aria-hidden />
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={activeTab}
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 6 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="truncate text-base font-medium text-muted-foreground"
+                >
+                  {tabMeta[activeTab].title}
+                </motion.span>
+              </AnimatePresence>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {isInstitutionConfigTab && (
+                institutionEditWorkspace === activeTab ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleCancelInstitutionEdit}
+                      disabled={isSavingInstitution}
+                      className="h-9 px-3 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={handleSaveInstitutionEdit}
+                      disabled={isSavingInstitution}
+                      className="h-9 bg-brand px-4 text-brand-foreground hover:bg-brand-700 cursor-pointer"
+                    >
+                      <Save className="mr-1.5 h-3.5 w-3.5" />
+                      {isSavingInstitution ? "Saving…" : "Save changes"}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleStartInstitutionEdit}
+                    disabled={!canEditTab(activeTab)}
+                    className="h-9 px-3.5 cursor-pointer hover:border-brand/50 hover:text-brand"
+                  >
+                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                    Edit
+                  </Button>
+                )
+              )}
+
+              {activeTab === "savings_plan" && (
+                isEditingSavingsPlan ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleCancelSavingsPlanEdit}
+                      disabled={isSavingSavingsPlan}
+                      className="h-9 px-3 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => void handleSaveSavingsPlanEdit()}
+                      disabled={isSavingSavingsPlan}
+                      className="h-9 bg-brand px-4 text-brand-foreground hover:bg-brand-700 cursor-pointer"
+                    >
+                      <Save className="mr-1.5 h-3.5 w-3.5" />
+                      {isSavingSavingsPlan ? "Saving…" : "Save changes"}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleStartSavingsPlanEdit}
+                    disabled={!canEditInstitutionConfig}
+                    className="h-9 px-3.5 cursor-pointer hover:border-brand/50 hover:text-brand"
+                  >
+                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                    Edit
+                  </Button>
+                )
+              )}
+
+              {activeTab === "email" && (
+                isEditingEmail ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleCancelEmailEdit}
+                      disabled={isSavingEmailSettings}
+                      className="h-9 px-3 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => void handleSaveEmailEdit()}
+                      disabled={isSavingEmailSettings}
+                      className="h-9 bg-brand px-4 text-brand-foreground hover:bg-brand-700 cursor-pointer"
+                    >
+                      <Save className="mr-1.5 h-3.5 w-3.5" />
+                      {isSavingEmailSettings ? "Saving…" : "Save changes"}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleStartEmailEdit}
+                    disabled={!canEditEmailSettings}
+                    className="h-9 px-3.5 cursor-pointer hover:border-brand/50 hover:text-brand"
+                  >
+                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                    Edit
+                  </Button>
+                )
+              )}
+
+              {activeTab === "whatsapp" && (
+                isEditingWhatsApp ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleCancelWhatsAppEdit}
+                      disabled={isSavingWhatsAppSettings}
+                      className="h-9 px-3 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => void handleSaveWhatsAppEdit()}
+                      disabled={isSavingWhatsAppSettings}
+                      className="h-9 bg-brand px-4 text-brand-foreground hover:bg-brand-700 cursor-pointer"
+                    >
+                      <Save className="mr-1.5 h-3.5 w-3.5" />
+                      {isSavingWhatsAppSettings ? "Saving…" : "Save changes"}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleStartWhatsAppEdit}
+                    disabled={!canEditEmailSettings}
+                    className="h-9 px-3.5 cursor-pointer hover:border-brand/50 hover:text-brand"
+                  >
+                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                    Edit
+                  </Button>
+                )
+              )}
+
+              {activeTab === "sms" && (
+                isEditingSms ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleCancelSmsEdit}
+                      disabled={isSavingSmsSettings}
+                      className="h-9 px-3 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => void handleSaveSmsEdit()}
+                      disabled={isSavingSmsSettings}
+                      className="h-9 bg-brand px-4 text-brand-foreground hover:bg-brand-700 cursor-pointer"
+                    >
+                      <Save className="mr-1.5 h-3.5 w-3.5" />
+                      {isSavingSmsSettings ? "Saving…" : "Save changes"}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleStartSmsEdit}
+                    disabled={!canEditEmailSettings}
+                    className="h-9 px-3.5 cursor-pointer hover:border-brand/50 hover:text-brand"
+                  >
+                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                    Edit
+                  </Button>
+                )
+              )}
+
+              {isDraftEditableTab && (
+                activeDraftEditTab === activeTab ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        activeDraftActionsRef.current?.cancel()
+                        setActiveDraftEditTab(null)
+                      }}
+                      className="h-9 px-3 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        if (activeDraftActionsRef.current?.save()) {
+                          setActiveDraftEditTab(null)
+                        }
+                      }}
+                      className="h-9 bg-brand px-4 text-brand-foreground hover:bg-brand-700 cursor-pointer"
+                    >
+                      <Save className="mr-1.5 h-3.5 w-3.5" />
+                      Save changes
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setActiveDraftEditTab(activeTab)}
+                    disabled={!canEditInstitutionConfig}
+                    className="h-9 px-3.5 cursor-pointer hover:border-brand/50 hover:text-brand"
+                  >
+                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                    Edit
+                  </Button>
+                )
+              )}
+
+              {activeTab === "permissions" && (
+                isEditingPermissions ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleCancelPermissionsEdit}
+                      disabled={isSavingRolePermissions}
+                      className="h-9 px-3 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => void handleSavePermissionsEdit()}
+                      disabled={
+                        !settingsPermissions.editRolePermissions ||
+                        !rolePermDirty ||
+                        rolePermLoading ||
+                        isSavingRolePermissions ||
+                        !selectedRoleId
+                      }
+                      className="h-9 bg-brand px-4 text-brand-foreground hover:bg-brand-700 cursor-pointer"
+                    >
+                      <Save className="mr-1.5 h-3.5 w-3.5" />
+                      {isSavingRolePermissions ? "Saving…" : "Save changes"}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsEditingPermissions(true)}
+                    disabled={!settingsPermissions.editRolePermissions || rolePermLoading || !selectedRoleId}
+                    className="h-9 px-3.5 cursor-pointer hover:border-brand/50 hover:text-brand"
+                  >
+                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
+                    Edit
+                  </Button>
+                )
+              )}
+            </div>
+          </header>
+
+          {/* 2-Column Settings Body */}
+          <div className="flex flex-col gap-8 lg:flex-row lg:gap-12 items-start">
+            {/* Minimalist Left Navigation Rail */}
+            <aside className="w-full shrink-0 lg:sticky lg:top-6 lg:w-56">
+              <nav className="space-y-6" aria-label="Settings sections">
+                {navGroups.map((group) => (
+                  <div key={group.heading} className="space-y-1">
+                    <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+                      {group.heading}
                     </p>
-                  </div>
-                  {operationalSnapshot && (
-                    <div className="flex w-full max-w-full flex-wrap justify-start gap-2 sm:w-auto sm:max-w-[min(100%,28rem)] sm:justify-end">
-                      <div className="w-[calc(50%-0.25rem)] min-w-30 shrink-0 rounded-lg border border-emerald-500/25 bg-emerald-500/10 p-2 shadow-sm backdrop-blur-sm sm:w-29">
-                        <div className="mb-1.5 flex items-center gap-1.5">
-                          <div className="rounded-md bg-emerald-500 p-1 shadow-sm">
-                            <Smartphone className="h-3 w-3 text-white" />
-                          </div>
-                          <div
-                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${config.modules.mobile_money ? "animate-pulse bg-emerald-500" : "bg-emerald-400/50"}`}
-                          />
-                          <span className="truncate text-[11px] font-semibold leading-tight text-emerald-700 dark:text-emerald-300">Mobile money</span>
-                        </div>
-                        <p className="truncate text-[10px] font-medium text-emerald-700 dark:text-emerald-300">{operationalSnapshot.mmStatus}</p>
-                        <p className="mt-0.5 line-clamp-2 text-[9px] leading-snug text-emerald-700/80 dark:text-emerald-300/80">{operationalSnapshot.mmDetail}</p>
-                        <div className="mt-1.5 h-0.5 w-full rounded-full bg-emerald-500/20">
-                          <div
-                            className={`h-0.5 rounded-full ${config.modules.mobile_money ? "bg-emerald-500" : "bg-emerald-400"}`}
-                            style={{ width: `${operationalSnapshot.mmPct}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="w-[calc(50%-0.25rem)] min-w-30 shrink-0 rounded-lg border border-sky-500/25 bg-sky-500/10 p-2 shadow-sm backdrop-blur-sm sm:w-29">
-                        <div className="mb-1.5 flex items-center gap-1.5">
-                          <div className="rounded-md bg-sky-500 p-1 shadow-sm">
-                            <Mail className="h-3 w-3 text-white" />
-                          </div>
-                          <div
-                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${operationalSnapshot.emailPct >= 72 ? "animate-pulse bg-sky-500" : "bg-sky-400/50"}`}
-                          />
-                          <span className="truncate text-[11px] font-semibold leading-tight text-sky-700 dark:text-sky-300">Email</span>
-                        </div>
-                        <p className="truncate text-[10px] font-medium text-sky-700 dark:text-sky-300">{operationalSnapshot.emailStatus}</p>
-                        <p className="mt-0.5 line-clamp-2 text-[9px] leading-snug text-sky-700/80 dark:text-sky-300/80">{operationalSnapshot.emailDetail}</p>
-                        <div className="mt-1.5 h-0.5 w-full rounded-full bg-sky-500/20">
-                          <div
-                            className={`h-0.5 rounded-full bg-sky-500 ${operationalSnapshot.emailPct >= 72 ? "animate-pulse" : ""}`}
-                            style={{ width: `${operationalSnapshot.emailPct}%` }}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="w-[calc(50%-0.25rem)] min-w-30 shrink-0 rounded-lg border border-brand/25 bg-brand/10 p-2 shadow-sm backdrop-blur-sm sm:w-29">
-                        <div className="mb-1.5 flex items-center gap-1.5">
-                          <div className="rounded-md bg-brand p-1 shadow-sm">
-                            <Tags className="h-3 w-3 text-brand-foreground" />
-                          </div>
-                          <div className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
-                          <span className="truncate text-[11px] font-semibold leading-tight text-foreground">Modules</span>
-                        </div>
-                        <p className="text-[10px] font-medium text-foreground">
-                          {operationalSnapshot.moduleOn}
-                          <span className="text-muted-foreground"> / 4</span>
-                        </p>
-                        <p className="mt-0.5 line-clamp-2 text-[9px] leading-snug text-muted-foreground">Loans · Shares · Savings · MM</p>
-                        <div className="mt-1.5 h-0.5 w-full rounded-full bg-brand/20">
-                          <div className="h-0.5 rounded-full bg-brand" style={{ width: `${operationalSnapshot.modulePct}%` }} />
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid gap-6 lg:grid-cols-12">
-                <aside className="lg:col-span-3">
-                  <div className="lg:sticky lg:top-4">
-                    <div className="overflow-hidden rounded-2xl border border-border bg-linear-to-b from-brand/[0.08] via-card to-card shadow-md">
-                      <div className="h-1 bg-linear-to-r from-brand via-brand/70 to-transparent" />
-                      <div className="space-y-4 p-4">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2.5">
-                              <div className="shrink-0 rounded-xl bg-brand p-2 shadow-sm shadow-brand/25">
-                                <LayoutGrid className="h-4 w-4 text-brand-foreground" aria-hidden />
-                              </div>
-                              <div className="min-w-0">
-                                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brand">Workspace</p>
-                                <p className="text-sm font-semibold leading-tight text-foreground">Navigate settings</p>
-                              </div>
-                            </div>
-                            <p className="mt-2 pl-11 text-xs leading-snug text-muted-foreground">
-                              Open a section, then use the pencil icon on the panel to edit and save.
-                            </p>
-                          </div>
-                          <Badge
-                            variant="secondary"
-                            className="shrink-0 border border-brand/25 bg-brand/10 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-brand"
-                          >
-                            {filteredWorkspaceItems.length}
-                          </Badge>
-                        </div>
-
-                        <div className="relative">
-                          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                          <Input
-                            value={workspaceSearch}
-                            onChange={(e) => setWorkspaceSearch(e.target.value)}
-                            placeholder="Search sections…"
-                            className="h-10 rounded-xl border-border bg-background/90 pl-9 pr-3 text-sm shadow-sm backdrop-blur-sm transition-shadow focus-visible:ring-brand/40"
-                            aria-label="Search settings sections"
-                          />
-                        </div>
-
-                        <div
-                          className="flex rounded-xl border border-border bg-muted/60 p-1"
-                          role="tablist"
-                          aria-label="Filter settings by category"
-                        >
-                          {(["All", "Core", "Profile"] as const).map((category) => {
-                            const selected = workspaceCategory === category
-                            return (
-                              <button
-                                key={category}
-                                type="button"
-                                role="tab"
-                                aria-selected={selected}
-                                onClick={() => setWorkspaceCategory(category)}
-                                className={`flex-1 rounded-lg px-2 py-2 text-center text-xs font-semibold transition-all cursor-pointer ${
-                                  selected
-                                    ? "bg-brand text-brand-foreground shadow-sm"
-                                    : "text-muted-foreground hover:bg-card/80 hover:text-foreground"
-                                }`}
-                              >
-                                {category}
-                              </button>
-                            )
-                          })}
-                        </div>
-
-                        <nav
-                          className="max-h-[min(70vh,32rem)] space-y-5 overflow-y-auto overscroll-contain pr-0.5 [-ms-overflow-style:none] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-brand/30"
-                          aria-label="Settings sections"
-                        >
-                          {filteredWorkspaceItems.length === 0 ? (
-                            <div className="rounded-xl border border-dashed border-border bg-muted/30 px-3 py-8 text-center text-sm text-muted-foreground">
-                              No sections match your search or filter.
-                            </div>
-                          ) : (
-                            <>
-                              {(workspaceCategory === "All" || workspaceCategory === "Core") && groupedWorkspaceNav.core.length > 0 && (
-                                <div className="space-y-1.5">
-                                  <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Core configuration</p>
-                                  <div className="space-y-1">
-                                    {groupedWorkspaceNav.core.map((item) => {
-                                      const Icon = item.icon
-                                      const active = activeTab === item.key
-                                      return (
-                                        <button
-                                          key={item.key}
-                                          type="button"
-                                          onClick={() => setActiveTab(item.key)}
-                                          className={`group flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
-                                            active
-                                              ? "border-brand bg-brand text-brand-foreground shadow-md shadow-brand/20 ring-1 ring-brand/40"
-                                              : "border-transparent bg-card/50 text-foreground/85 hover:border-brand/25 hover:bg-card hover:shadow-sm"
-                                          }`}
-                                        >
-                                          <span
-                                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                                              active
-                                                ? "bg-brand-foreground/15 text-brand-foreground"
-                                                : "bg-muted text-foreground group-hover:bg-brand/10 group-hover:text-brand"
-                                            }`}
-                                          >
-                                            <Icon className="h-4 w-4" aria-hidden />
-                                          </span>
-                                          <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm font-semibold">{item.title}</span>
-                                            <span className={`mt-0.5 block truncate text-[11px] leading-snug ${active ? "opacity-80" : "text-muted-foreground"}`}>
-                                              {item.subtitle}
-                                            </span>
-                                          </span>
-                                          <ChevronRight
-                                            className={`h-4 w-4 shrink-0 transition-transform ${active ? "opacity-85 translate-x-0" : "text-muted-foreground/50 group-hover:translate-x-0.5 group-hover:text-brand"}`}
-                                            aria-hidden
-                                          />
-                                        </button>
-                                      )
-                                    })}
-                                  </div>
-                                </div>
-                              )}
-
-                              {(workspaceCategory === "All" || workspaceCategory === "Profile") && groupedWorkspaceNav.profile.length > 0 && (
-                                <div className="space-y-1.5">
-                                  <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Organization</p>
-                                  <div className="space-y-1">
-                                    {groupedWorkspaceNav.profile.map((item) => {
-                                      const Icon = item.icon
-                                      const active = activeTab === item.key
-                                      return (
-                                        <button
-                                          key={item.key}
-                                          type="button"
-                                          onClick={() => setActiveTab(item.key)}
-                                          className={`group flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
-                                            active
-                                              ? "border-brand bg-brand text-brand-foreground shadow-md shadow-brand/20 ring-1 ring-brand/40"
-                                              : "border-transparent bg-card/50 text-foreground/85 hover:border-brand/25 hover:bg-card hover:shadow-sm"
-                                          }`}
-                                        >
-                                          <span
-                                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                                              active
-                                                ? "bg-brand-foreground/15 text-brand-foreground"
-                                                : "bg-muted text-foreground group-hover:bg-brand/10 group-hover:text-brand"
-                                            }`}
-                                          >
-                                            <Icon className="h-4 w-4" aria-hidden />
-                                          </span>
-                                          <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm font-semibold">{item.title}</span>
-                                            <span className={`mt-0.5 block truncate text-[11px] leading-snug ${active ? "opacity-80" : "text-muted-foreground"}`}>
-                                              {item.subtitle}
-                                            </span>
-                                          </span>
-                                          <ChevronRight
-                                            className={`h-4 w-4 shrink-0 transition-transform ${active ? "opacity-85" : "text-muted-foreground/50 group-hover:translate-x-0.5 group-hover:text-brand"}`}
-                                            aria-hidden
-                                          />
-                                        </button>
-                                      )
-                                    })}
-                                  </div>
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </nav>
-
-                        <div className="flex gap-2.5 rounded-xl border border-border bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">
-                          <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
-                          <span>Edits apply only after you save from the section panel (pencil icon).</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </aside>
-                <div className="lg:col-span-9 space-y-5">
-                <div className="rounded-2xl border border-border bg-card p-4 md:p-5 shadow-sm">
-                  <p className="text-xs font-semibold tracking-wide text-brand mb-1">ACTIVE SECTION</p>
-                  <h2 className="text-xl font-semibold text-foreground">{tabMeta[activeTab].title}</h2>
-                  <p className="text-sm text-muted-foreground mt-1">{tabMeta[activeTab].subtitle}</p>
-                </div>
-                {/* Institution Configuration */}
-                {(activeTab === "general" || activeTab === "loan" || activeTab === "penalties" || activeTab === "shares") && (
-                <Card className="group border-border bg-card shadow-md rounded-2xl overflow-hidden">
-                  <CardHeader className="bg-card border-b border-border">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <CardTitle className="flex items-center gap-2">
-                          <SettingsIcon className="h-5 w-5 text-brand" />
-                          {terminology.name} Configuration
-                        </CardTitle>
-                        <CardDescription>
-                          Configure your {terminology.type.toLowerCase()}'s operational settings
-                        </CardDescription>
-                      </div>
-                      <div className={`flex items-center gap-2 transition-opacity ${institutionEditWorkspace === activeTab ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
-                        {institutionEditWorkspace === activeTab ? (
-                          <>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={handleCancelInstitutionEdit}
-                              disabled={isSavingInstitution}
-                              className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                              aria-label="Cancel editing institution settings"
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={handleSaveInstitutionEdit}
-                              disabled={isSavingInstitution}
-                              className="h-8 w-8 text-brand hover:bg-brand/10 hover:text-brand-700"
-                              aria-label="Save institution settings"
-                            >
-                              <Save className="h-4 w-4" />
-                            </Button>
-                          </>
-                        ) : (
-                          <Button
+                    <div className="space-y-0.5">
+                      {group.items.map((item) => {
+                        const Icon = item.icon
+                        const active = activeTab === item.key
+                        return (
+                          <button
+                            key={item.key}
                             type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={handleStartInstitutionEdit}
-                            disabled={!canEditTab(activeTab as "general" | "loan" | "penalties" | "shares")}
-                            className="h-8 w-8 text-muted-foreground hover:bg-brand/10 hover:text-brand"
-                            aria-label="Edit institution settings"
+                            onClick={() => setActiveTab(item.key)}
+                            className={`relative flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors cursor-pointer ${
+                              active
+                                ? "font-medium text-foreground"
+                                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                            }`}
                           >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {activeTab === "general" && institution && (
-                      <div className="rounded-lg border border-border bg-card p-4 space-y-3">
-                        <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                          <Building2 className="h-4 w-4 text-brand" />
-                          Organization Profile
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <Label>{terminology.name} Name</Label>
-                            <Input value={institution.name} readOnly className={memberInputClass} />
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Institution Type</Label>
-                            <Input value={institution.type} readOnly className={memberInputClass} />
-                          </div>
-                          <div className="space-y-2 md:col-span-2">
-                            <Label htmlFor="currency">Preferred Currency</Label>
-                            <Select
-                              disabled={!canEditInstitutionWorkspace("general")}
-                              value={config.currency}
-                              onValueChange={(value) => {
-                                setConfig((prev) => {
-                                  if (!prev) return prev
-                                  const preset = CURRENCY_IN_WORDS_PRESETS[value]
-                                  const currentInWords = String(prev.currencyInWords || "").trim()
-                                  const previousPreset = CURRENCY_IN_WORDS_PRESETS[prev.currency]
-                                  const shouldApplyPreset =
-                                    !currentInWords ||
-                                    currentInWords === previousPreset ||
-                                    currentInWords === DEFAULT_CURRENCY_IN_WORDS
-                                  return {
-                                    ...prev,
-                                    currency: value,
-                                    ...(preset && shouldApplyPreset ? { currencyInWords: preset } : {}),
-                                  }
-                                })
-                              }}
-                            >
-                              <SelectTrigger id="currency" className={memberSelectClass}>
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="UGX">Ugandan Shilling (UGX)</SelectItem>
-                                <SelectItem value="USD">US Dollar (USD)</SelectItem>
-                                <SelectItem value="KES">Kenyan Shilling (KES)</SelectItem>
-                                <SelectItem value="TZS">Tanzanian Shilling (TZS)</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div className="space-y-2 md:col-span-2">
-                            <Label htmlFor="currencyInWords">Currency in Words</Label>
-                            <Input
-                              id="currencyInWords"
-                              value={config.currencyInWords || ""}
-                              onChange={(e) => setConfigField("currencyInWords", e.target.value)}
-                              disabled={!canEditInstitutionWorkspace("general")}
-                              placeholder={DEFAULT_CURRENCY_IN_WORDS}
-                              maxLength={250}
-                              className={memberInputClass}
-                            />
-                            <p className="text-xs text-muted-foreground">
-                              Suffix used on invoices after the amount, e.g. &quot;Five thousand {config.currencyInWords || DEFAULT_CURRENCY_IN_WORDS}&quot;.
-                            </p>
-                          </div>
-                          <div className="md:col-span-2 pt-1">
-                            <Separator className="my-3" />
-                          </div>
-                          <div className="md:col-span-2 space-y-3 rounded-lg border border-border bg-muted/30 p-4">
-                            <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                              <Mail className="h-4 w-4 text-brand" />
-                              Email delivery
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              Sends member emails (welcome, fees, shares, opening balances). Requires Redis workers (`npm run workers`).
-                            </p>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              <div className="space-y-2">
-                                <Label htmlFor="emailProvider">Provider</Label>
-                                <Select
-                                  value={emailSettings.provider}
-                                  onValueChange={(v) => setEmailSettings((p) => ({ ...p, provider: v }))}
-                                  disabled={!canEditInstitutionWorkspace("general")}
-                                >
-                                  <SelectTrigger id="emailProvider" className={memberSelectClass}>
-                                    <SelectValue placeholder="Select provider" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="mailgun">Mailgun</SelectItem>
-                                    <SelectItem value="smtp">SMTP</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                              <div className="space-y-2">
-                                <Label htmlFor="emailFrom">From email</Label>
-                                <Input
-                                  id="emailFrom"
-                                  type="email"
-                                  value={emailSettings.fromEmail}
-                                  onChange={(e) => setEmailSettings((p) => ({ ...p, fromEmail: e.target.value }))}
-                                  disabled={!canEditInstitutionWorkspace("general")}
-                                  placeholder="noreply@yourdomain.com"
-                                  className={memberInputClass}
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label htmlFor="emailReplyTo">Reply-to email</Label>
-                                <Input
-                                  id="emailReplyTo"
-                                  type="email"
-                                  value={emailSettings.replyToEmail}
-                                  onChange={(e) => setEmailSettings((p) => ({ ...p, replyToEmail: e.target.value }))}
-                                  disabled={!canEditInstitutionWorkspace("general")}
-                                  placeholder="support@yourdomain.com"
-                                  className={memberInputClass}
-                                />
-                              </div>
-                              {emailSettings.provider === "mailgun" ? (
-                                <>
-                                  <div className="space-y-2">
-                                    <Label htmlFor="emailDomain">Mailgun domain</Label>
-                                    <Input
-                                      id="emailDomain"
-                                      value={emailSettings.domain}
-                                      onChange={(e) => setEmailSettings((p) => ({ ...p, domain: e.target.value }))}
-                                      disabled={!canEditInstitutionWorkspace("general")}
-                                      placeholder="mg.yourdomain.com"
-                                      className={memberInputClass}
-                                    />
-                                  </div>
-                                  <div className="space-y-2">
-                                    <Label htmlFor="emailApiKey">API key</Label>
-                                    <Input
-                                      id="emailApiKey"
-                                      type="password"
-                                      value={emailSettings.apiKey}
-                                      onChange={(e) => setEmailSettings((p) => ({ ...p, apiKey: e.target.value }))}
-                                      disabled={!canEditInstitutionWorkspace("general")}
-                                      placeholder={emailSettings.hasApiKey ? `Saved (${emailSettings.apiKeyMasked || "••••"}) — leave blank to keep` : "key-xxxxxxxx"}
-                                      className={memberInputClass}
-                                    />
-                                  </div>
-                                </>
-                              ) : (
-                                <>
-                                  <div className="space-y-2">
-                                    <Label htmlFor="smtpHost">SMTP host</Label>
-                                    <Input
-                                      id="smtpHost"
-                                      value={emailSettings.smtpHost}
-                                      onChange={(e) => setEmailSettings((p) => ({ ...p, smtpHost: e.target.value }))}
-                                      disabled={!canEditInstitutionWorkspace("general")}
-                                      placeholder="smtp.example.com"
-                                      className={memberInputClass}
-                                    />
-                                  </div>
-                                  <div className="space-y-2">
-                                    <Label htmlFor="smtpPort">SMTP port</Label>
-                                    <Input
-                                      id="smtpPort"
-                                      type="number"
-                                      value={emailSettings.smtpPort}
-                                      onChange={(e) => setEmailSettings((p) => ({ ...p, smtpPort: e.target.value }))}
-                                      disabled={!canEditInstitutionWorkspace("general")}
-                                      placeholder="587"
-                                      className={memberInputClass}
-                                    />
-                                  </div>
-                                  <div className="space-y-2">
-                                    <Label htmlFor="smtpUsername">SMTP username</Label>
-                                    <Input
-                                      id="smtpUsername"
-                                      value={emailSettings.smtpUsername}
-                                      onChange={(e) => setEmailSettings((p) => ({ ...p, smtpUsername: e.target.value }))}
-                                      disabled={!canEditInstitutionWorkspace("general")}
-                                      placeholder="optional"
-                                      className={memberInputClass}
-                                    />
-                                  </div>
-                                  <div className="space-y-2">
-                                    <Label htmlFor="smtpPassword">SMTP password</Label>
-                                    <Input
-                                      id="smtpPassword"
-                                      type="password"
-                                      value={emailSettings.smtpPassword}
-                                      onChange={(e) => setEmailSettings((p) => ({ ...p, smtpPassword: e.target.value }))}
-                                      disabled={!canEditInstitutionWorkspace("general")}
-                                      placeholder={emailSettings.hasSmtpPassword ? "Saved — leave blank to keep" : "optional"}
-                                      className={memberInputClass}
-                                    />
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                            <label className="flex items-center gap-2 text-sm text-foreground">
-                              <input
-                                type="checkbox"
-                                className="accent-brand"
-                                checked={emailSettings.isActive}
-                                disabled={!canEditInstitutionWorkspace("general")}
-                                onChange={(e) => setEmailSettings((p) => ({ ...p, isActive: e.target.checked }))}
+                            {active && (
+                              <motion.span
+                                layoutId="settings-nav-active-pill"
+                                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                                className="absolute inset-0 rounded-lg bg-muted"
+                                aria-hidden
                               />
-                              Enable email delivery for this branch
-                            </label>
-                            <div className="flex flex-wrap gap-2">
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                disabled={!canEditInstitutionWorkspace("general") || isSavingEmailSettings}
-                                onClick={() => void handleSaveEmailSettings()}
-                              >
-                                {isSavingEmailSettings ? "Saving..." : "Save email settings"}
-                              </Button>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="secondary"
-                                disabled={!canEditInstitutionWorkspace("general") || isSendingTestEmail}
-                                onClick={() => void handleSendTestEmail()}
-                              >
-                                {isSendingTestEmail ? "Queuing..." : "Send test email"}
-                              </Button>
+                            )}
+                            <Icon
+                              className={`relative z-10 h-4 w-4 shrink-0 transition-colors ${
+                                active ? "text-brand" : "text-muted-foreground/80"
+                              }`}
+                              aria-hidden
+                            />
+                            <span className="relative z-10 truncate">{item.title}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </nav>
+            </aside>
+
+            {/* Right Airy Content Canvas */}
+            <div className="w-full min-w-0 flex-1 pb-8">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeTab}
+                  initial={{ opacity: 0, y: 12, filter: "blur(3px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, y: -8, filter: "blur(3px)" }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="space-y-10"
+                >
+              {/* APPEARANCE TAB */}
+              {activeTab === "appearance" && (
+                <AppearanceSettingsSection
+                  appearance={config.appearance || DEFAULT_APPEARANCE}
+                  canEdit={canEditTab("appearance")}
+                  isEditing={institutionEditWorkspace === "appearance"}
+                  onChange={(nextAppearance) => {
+                    setConfigField("appearance", nextAppearance)
+                    applyAppearanceToDom(nextAppearance, { persistLocal: false })
+                  }}
+                />
+              )}
+
+              {/* NOTIFICATIONS TAB */}
+              {activeTab === "notifications" && (
+                <NotificationsSettingsSection
+                  institutionId={institution.id}
+                  canEdit={canEditInstitutionConfig}
+                  isEditing={activeDraftEditTab === "notifications"}
+                  actionsRef={activeDraftActionsRef}
+                  inputClass={memberInputClass}
+                />
+              )}
+
+              {/* GENERAL TAB */}
+              {activeTab === "general" && institution && (
+                <>
+                  <SettingsSection
+                    title="Organization & Currency"
+                    description={`Core preferences and currency formatting for your ${terminology.type.toLowerCase()}.`}
+                  >
+                    <SettingRow
+                      label={`${terminology.name} Name`}
+                      description="Managed at platform level."
+                    >
+                      <Input value={institution.name} readOnly className={memberInputClass} />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Institution Type"
+                      description="Determines terminology and available cooperative modules."
+                    >
+                      <Input value={institution.type} readOnly className={memberInputClass} />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Preferred Currency"
+                      htmlFor="currency"
+                      description="Default currency displayed on balances, loans, and reports."
+                    >
+                      <StyledSelect
+                        disabled={!canEditInstitutionWorkspace("general")}
+                        value={config.currency}
+                        onChange={(value) => {
+                          setConfig((prev) => {
+                            if (!prev) return prev
+                            const preset = CURRENCY_IN_WORDS_PRESETS[value]
+                            const currentInWords = String(prev.currencyInWords || "").trim()
+                            const previousPreset = CURRENCY_IN_WORDS_PRESETS[prev.currency]
+                            const shouldApplyPreset =
+                              !currentInWords ||
+                              currentInWords === previousPreset ||
+                              currentInWords === DEFAULT_CURRENCY_IN_WORDS
+                            return {
+                              ...prev,
+                              currency: value,
+                              ...(preset && shouldApplyPreset ? { currencyInWords: preset } : {}),
+                            }
+                          })
+                        }}
+                        placeholder="Select currency"
+                        searchable
+                        options={[
+                          { value: "UGX", label: "Ugandan Shilling (UGX)" },
+                          { value: "USD", label: "US Dollar (USD)" },
+                          { value: "KES", label: "Kenyan Shilling (KES)" },
+                          { value: "TZS", label: "Tanzanian Shilling (TZS)" },
+                        ]}
+                      />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Currency in Words"
+                      htmlFor="currencyInWords"
+                      description={`Suffix used on invoices after the amount (e.g. "Five thousand ${config.currencyInWords || DEFAULT_CURRENCY_IN_WORDS}").`}
+                      controlWidth="lg"
+                    >
+                      <Input
+                        id="currencyInWords"
+                        value={config.currencyInWords || ""}
+                        onChange={(e) => setConfigField("currencyInWords", e.target.value)}
+                        disabled={!canEditInstitutionWorkspace("general")}
+                        placeholder={DEFAULT_CURRENCY_IN_WORDS}
+                        maxLength={250}
+                        className={memberInputClass}
+                      />
+                    </SettingRow>
+                  </SettingsSection>
+
+                  <SettingsSection
+                    title="Modules & Automation"
+                    description="Enable or disable capabilities for staff and members across this branch."
+                  >
+                    {[
+                      { id: "moduleLoans", label: "Loans", hint: "Loan origination, disbursements, and repayment tracking.", active: !!config.modules.loans, type: "module" as const, key: "loans" as const },
+                      { id: "moduleMobileMoney", label: "Mobile Money", hint: "Airtel and MTN mobile money collections and payouts.", active: !!config.modules.mobile_money, type: "module" as const, key: "mobile_money" as const },
+                      { id: "moduleSavings", label: "Savings", hint: "Savings accounts, deposits, withdrawals, and compliance rules.", active: !!config.modules.savings, type: "module" as const, key: "savings" as const },
+                      { id: "moduleShares", label: "Shares", hint: isSaccoOrMfi ? "Member share purchases, transfers, and share capital limits." : "Only available for SACCO and MFI institutions.", active: !!config.modules.shares, type: "module" as const, key: "shares" as const },
+                      { id: "moduleChats", label: "Chats", hint: "Real-time in-app messaging between staff and members.", active: !!config.modules.chats, type: "module" as const, key: "chats" as const },
+                      { id: "moduleAutoInvoices", label: "Auto Invoices", hint: "Automatically generate recurring billing invoices when due.", active: !!config.autoInvoices, type: "flag" as const, key: "autoInvoices" as const },
+                    ].map((item) => {
+                      const disabled =
+                        !canEditInstitutionWorkspace("general") ||
+                        (item.key === "shares" && !isSaccoOrMfi)
+                      return (
+                        <SettingRow
+                          key={item.id}
+                          label={item.label}
+                          htmlFor={item.id}
+                          description={item.hint}
+                          controlWidth="auto"
+                        >
+                          <SettingToggle
+                            id={item.id}
+                            checked={item.active}
+                            disabled={disabled}
+                            ariaLabel={item.label}
+                            onChange={(checked) => {
+                              if (item.type === "module") setModule(item.key, checked)
+                              else setConfigField("autoInvoices", checked)
+                            }}
+                          />
+                        </SettingRow>
+                      )
+                    })}
+                  </SettingsSection>
+
+                  <SettingsSection
+                    title="Membership & Financial Year"
+                    description="Configure joining fees, financial year boundaries, and member billing defaults."
+                  >
+                    <SettingRow
+                      label={`Membership Fee (${config.currency})`}
+                      htmlFor="membershipFee"
+                      description="Standard fee charged for institutional membership."
+                    >
+                      <Input
+                        id="membershipFee"
+                        type="number"
+                        min={0}
+                        value={Number(config.membershipFee ?? 0)}
+                        onChange={(e) => setConfigField("membershipFee", Number.parseInt(e.target.value || "0"))}
+                        disabled={!canEditInstitutionWorkspace("general")}
+                        placeholder="e.g. 50000"
+                        className={memberInputClass}
+                      />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Membership Fee Frequency"
+                      description="Choose whether membership fees are billed once or annually."
+                    >
+                      <StyledSelect
+                        value={config.membershipFeePayment === "one time" ? "one_time" : (config.membershipFeePayment || "annual")}
+                        onChange={(val) => setConfigField("membershipFeePayment", val)}
+                        placeholder="Select payment frequency"
+                        disabled={!canEditInstitutionWorkspace("general")}
+                        options={[
+                          { value: "one_time", label: "One time", description: "Charged once when joining" },
+                          { value: "annual", label: "Annual", description: "Charged every financial year" },
+                        ]}
+                      />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Financial Year"
+                      htmlFor="financialYear"
+                      description="Label for the active accounting year (e.g. 2026)."
+                    >
+                      <Input
+                        id="financialYear"
+                        type="text"
+                        value={config.financialYear || ""}
+                        onChange={(e) => setConfigField("financialYear", e.target.value)}
+                        disabled={!canEditInstitutionWorkspace("general")}
+                        placeholder="e.g. 2026"
+                        className={memberInputClass}
+                      />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Financial Year Start"
+                      description="First day of the active financial year."
+                    >
+                      <ReeveDatePicker
+                        value={config.financialYearStart || ""}
+                        onChange={(val) => setConfigField("financialYearStart", val)}
+                        maxDate={config.financialYearEnd || undefined}
+                        disabled={!canEditInstitutionWorkspace("general")}
+                      />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Financial Year End"
+                      description="Closing day of the active financial year."
+                    >
+                      <ReeveDatePicker
+                        value={config.financialYearEnd || ""}
+                        onChange={(val) => setConfigField("financialYearEnd", val)}
+                        minDate={config.financialYearStart || undefined}
+                        disabled={!canEditInstitutionWorkspace("general")}
+                      />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Bill New Members for Previous Months"
+                      htmlFor="newMemberBillPrevMonths"
+                      description="Automatically bill newly registered members for prior unbilled months in the active financial year."
+                      controlWidth="auto"
+                    >
+                      <SettingToggle
+                        id="newMemberBillPrevMonths"
+                        checked={!!config.newMemberBillPrevMonths}
+                        disabled={!canEditInstitutionWorkspace("general")}
+                        ariaLabel="Bill New Members For Previous Months"
+                        onChange={(checked) => setConfigField("newMemberBillPrevMonths", checked)}
+                      />
+                    </SettingRow>
+                  </SettingsSection>
+
+                  {(org || branchProfile) && (
+                    <SettingsSection
+                      title="Organization & Branch Details"
+                      description="Official registration metadata, branding logo, and branch contact information."
+                    >
+                      {org && (
+                        <>
+                          <SettingRow
+                            label="Organization Logo"
+                            description={
+                              isLogoUploading
+                                ? "Uploading image…"
+                                : org.logo
+                                  ? "Shown in the sidebar, portal headers, and PDF reports."
+                                  : "Upload a square PNG, JPG, or SVG logo."
+                            }
+                            controlWidth="lg"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40">
+                                {org.logo ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={org.logo} alt="Organization logo preview" className="h-full w-full object-cover" />
+                                ) : (
+                                  <ImageIcon className="h-5 w-5 text-muted-foreground" />
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => generalLogoInputRef.current?.click()}
+                                  disabled={!canEditInstitutionWorkspace("general") || isLogoUploading}
+                                  className="h-8 cursor-pointer"
+                                >
+                                  <Upload className="mr-1.5 h-3.5 w-3.5" />
+                                  {isLogoUploading ? "Uploading…" : org.logo ? "Change" : "Upload"}
+                                </Button>
+                                {org.logo && (
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => setOrgField("logo", "")}
+                                    disabled={!canEditInstitutionWorkspace("general") || isLogoUploading}
+                                    className="h-8 text-rose-600 hover:text-rose-700 cursor-pointer"
+                                  >
+                                    Remove
+                                  </Button>
+                                )}
+                              </div>
+                              <input
+                                ref={generalLogoInputRef}
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={handleGeneralLogoFileChange}
+                                disabled={!canEditInstitutionWorkspace("general") || isLogoUploading}
+                              />
                             </div>
-                          </div>
-                          {org && (
-                          <>
-                          <div className="md:col-span-2 pt-1">
-                            <Separator className="my-3" />
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="generalRegNo">Registration Number</Label>
+                          </SettingRow>
+
+                          <SettingRow label="Registration Number" htmlFor="generalRegNo">
                             <Input
                               id="generalRegNo"
                               value={org.registration_number || ""}
@@ -1995,9 +2495,9 @@ export default function SettingsPage() {
                               disabled={!canEditInstitutionWorkspace("general")}
                               className={memberInputClass}
                             />
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="generalLicenseNo">License Number</Label>
+                          </SettingRow>
+
+                          <SettingRow label="License Number" htmlFor="generalLicenseNo">
                             <Input
                               id="generalLicenseNo"
                               value={org.license_number || ""}
@@ -2005,9 +2505,9 @@ export default function SettingsPage() {
                               disabled={!canEditInstitutionWorkspace("general")}
                               className={memberInputClass}
                             />
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="generalWebsite">Website</Label>
+                          </SettingRow>
+
+                          <SettingRow label="Website" htmlFor="generalWebsite">
                             <Input
                               id="generalWebsite"
                               value={org.website || ""}
@@ -2016,1296 +2516,778 @@ export default function SettingsPage() {
                               placeholder="https://example.com"
                               className={memberInputClass}
                             />
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Logo</Label>
-                            <div className="rounded-xl border border-border bg-muted/30 p-3">
-                              <div className="flex items-center gap-3">
-                                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-card flex items-center justify-center">
-                                  {org.logo ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={org.logo} alt="Organization logo preview" className="h-full w-full object-cover" />
-                                  ) : (
-                                    <ImageIcon className="h-5 w-5 text-muted-foreground" />
-                                  )}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-medium text-foreground">Organization logo</p>
-                                  <p className="text-xs text-muted-foreground truncate">
-                                    {isLogoUploading
-                                      ? "Uploading image to Vercel Blob..."
-                                      : org.logo
-                                        ? "Image selected and ready to save."
-                                        : "No logo selected."}
-                                  </p>
-                                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                                    <Button
-                                      type="button"
-                                      size="sm"
-                                      variant="outline"
-                                      onClick={() => generalLogoInputRef.current?.click()}
-                                      disabled={!canEditInstitutionWorkspace("general") || isLogoUploading}
-                                      className="h-8"
-                                    >
-                                      <Upload className="h-3.5 w-3.5 mr-1.5" />
-                                      {isLogoUploading ? "Uploading..." : org.logo ? "Change image" : "Choose image"}
-                                    </Button>
-                                    {org.logo && (
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="ghost"
-                                        onClick={() => setOrgField("logo", "")}
-                                        disabled={!canEditInstitutionWorkspace("general") || isLogoUploading}
-                                        className="h-8 text-rose-700 hover:text-rose-800"
-                                      >
-                                        Remove
-                                      </Button>
-                                    )}
-                                  </div>
-                                  <input
-                                    ref={generalLogoInputRef}
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={handleGeneralLogoFileChange}
-                                    disabled={!canEditInstitutionWorkspace("general") || isLogoUploading}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                          </>
-                          )}
-                          {branchProfile && (
-                            <>
-                              <div className="md:col-span-2 pt-1">
-                                <Separator className="my-3" />
-                              </div>
-                              <div className="space-y-2 md:col-span-2">
-                                <Label htmlFor="branchName">Branch name</Label>
-                                <Input
-                                  id="branchName"
-                                  value={branchProfile.name}
-                                  onChange={(e) => setBranchField("name", e.target.value)}
-                                  disabled={!canEditInstitutionWorkspace("general")}
-                                  className={memberInputClass}
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label htmlFor="branchEstablished">Established date</Label>
-                                <ReeveDatePicker
-                                  value={branchProfile.established_date}
-                                  onChange={(val) => setBranchField("established_date", val)}
-                                  placeholder="Established date"
-                                  disabled={!canEditInstitutionWorkspace("general")}
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label htmlFor="branchCode">Branch code</Label>
-                                <Input id="branchCode" value={branchProfile.branch_code} readOnly className={memberInputClass} />
-                              </div>
-                              <div className="space-y-2 md:col-span-2">
-                                <Label htmlFor="branchAddress">Address</Label>
-                                <Textarea
-                                  id="branchAddress"
-                                  rows={3}
-                                  value={branchProfile.address}
-                                  onChange={(e) => setBranchField("address", e.target.value)}
-                                  disabled={!canEditInstitutionWorkspace("general")}
-                                  className={`${memberInputClass} min-h-[88px] resize-y`}
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label htmlFor="branchPhone">Phone</Label>
-                                <Input
-                                  id="branchPhone"
-                                  value={branchProfile.phone_number}
-                                  onChange={(e) => setBranchField("phone_number", e.target.value)}
-                                  disabled={!canEditInstitutionWorkspace("general")}
-                                  className={memberInputClass}
-                                />
-                              </div>
-                              <div className="space-y-2">
-                                <Label htmlFor="branchEmail">Email</Label>
-                                <Input
-                                  id="branchEmail"
-                                  type="email"
-                                  value={branchProfile.email}
-                                  onChange={(e) => setBranchField("email", e.target.value)}
-                                  disabled={!canEditInstitutionWorkspace("general")}
-                                  className={memberInputClass}
-                                />
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    )}
+                          </SettingRow>
+                        </>
+                      )}
 
-                    {activeTab === "general" && (
-                      <div className="rounded-lg border border-border bg-card p-4 space-y-3">
-                        <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                          <SettingsIcon className="h-4 w-4 text-brand" />
-                          Activation Dashboard
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {[
-                            { id: "moduleLoans", label: "Loans", hint: "Loan origination and repayment features", active: !!config.modules.loans, icon: Zap, type: "module" as const, key: "loans" as const },
-                            { id: "moduleMobileMoney", label: "Mobile Money", hint: "Airtel/MTN payment collection and disbursement", active: !!config.modules.mobile_money, icon: Smartphone, type: "module" as const, key: "mobile_money" as const },
-                            { id: "moduleSavings", label: "Savings", hint: "Savings accounts and savings compliance rules", active: !!config.modules.savings, icon: BellRing, type: "module" as const, key: "savings" as const },
-                            { id: "moduleShares", label: "Shares", hint: "Member shares and share capital controls", active: !!config.modules.shares, icon: DollarSign, type: "module" as const, key: "shares" as const },
-                            { id: "moduleChats", label: "Chats", hint: "In-app messaging for staff and members", active: !!config.modules.chats, icon: MessageCircle, type: "module" as const, key: "chats" as const },
-                            { id: "moduleAutoInvoices", label: "Auto Invoices", hint: "Automated invoice generation for due payments", active: !!config.autoInvoices, icon: CreditCard, type: "flag" as const, key: "autoInvoices" as const },
-                          ].map((item) => {
-                            const Icon = item.icon
-                            const disabled = !canEditInstitutionWorkspace("general") || (item.key === "shares" && !isSaccoOrMfi)
-                            return (
-                              <div
-                                key={item.id}
-                                className={`rounded-xl border p-4 transition-all ${
-                                  item.active
-                                    ? "border-brand/40 bg-brand/[0.07]"
-                                    : "border-border bg-card"
-                                }`}
-                              >
-                                <div className="flex items-start justify-between gap-3">
-                                  <div className="flex items-start gap-3">
-                                    <div
-                                      className={`mt-0.5 rounded-lg p-2 ${
-                                        item.active ? "bg-brand text-brand-foreground" : "bg-muted text-foreground"
-                                      }`}
-                                    >
-                                      <Icon className="h-4 w-4" />
-                                    </div>
-                                    <div>
-                                      <p className="text-sm font-semibold text-foreground">{item.label}</p>
-                                      <p className="text-xs text-muted-foreground mt-1">{item.hint}</p>
-                                      <p className={`text-xs mt-2 font-medium ${item.active ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
-                                        {item.active ? "Active" : "Inactive"}
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <label htmlFor={item.id} className="relative inline-flex cursor-pointer">
-                                    <input
-                                      id={item.id}
-                                      type="checkbox"
-                                      className="peer sr-only"
-                                      checked={item.active}
-                                      disabled={disabled}
-                                      onChange={(e) => {
-                                        if (item.type === "module") setModule(item.key, e.target.checked)
-                                        else setConfigField("autoInvoices", e.target.checked)
-                                      }}
-                                    />
-                                    <span className="h-5 w-9 rounded-full bg-muted-foreground/30 transition-colors peer-checked:bg-brand" />
-                                    <span className="pointer-events-none absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4 peer-checked:bg-brand-foreground" />
-                                  </label>
-                                </div>
-                              </div>
-                            )
-                          })}
-                        </div>
-                        {!isSaccoOrMfi && (
-                          <div className="text-xs text-muted-foreground rounded-lg border border-dashed border-border px-3 py-2">
-                            Shares is only configurable for SACCO and MFI institutions.
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {activeTab === "loan" && (
-                    <div className="rounded-lg border border-border bg-card p-4 space-y-3">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                        <Zap className="h-4 w-4 text-brand" />
-                        Automation & Loan Policies
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="maximumParallelLoans">Maximum Number of Parallel Loans</Label>
-                          <Input
-                            id="maximumParallelLoans"
-                            type="number"
-                            min={1}
-                            step="1"
-                            value={Number(config.maximumParallelLoans ?? 1)}
-                            onChange={(e) => setConfigField("maximumParallelLoans", Number.parseInt(e.target.value || "1"))}
-                            disabled={!canEditInstitutionWorkspace("loan")}
-                            className={memberInputClass}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="defaultedAfterDays">Auto Default After Days Past Due</Label>
-                          <Input
-                            id="defaultedAfterDays"
-                            type="number"
-                            min={1}
-                            value={Number(config.defaultedAfterDays ?? 90)}
-                            onChange={(e) => setConfigField("defaultedAfterDays", Number.parseInt(e.target.value || "90"))}
-                            disabled={!canEditInstitutionWorkspace("loan")}
-                            className={memberInputClass}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="invoicePeriodDays">Invoice Due Period (days)</Label>
-                          <Input
-                            id="invoicePeriodDays"
-                            type="number"
-                            min={1}
-                            value={Number(config.invoicePeriodDays ?? 30)}
-                            onChange={(e) => setConfigField("invoicePeriodDays", Number.parseInt(e.target.value || "30"))}
-                            disabled={!canEditInstitutionWorkspace("loan")}
-                            className={memberInputClass}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="savingsOverduePeriod">Savings Overdue Period (days)</Label>
-                          <Input
-                            id="savingsOverduePeriod"
-                            type="number"
-                            min={1}
-                            value={Number(config.savingsOverduePeriod ?? 30)}
-                            onChange={(e) => setConfigField("savingsOverduePeriod", Number.parseInt(e.target.value || "30"))}
-                            disabled={!canEditInstitutionWorkspace("loan")}
-                            className={memberInputClass}
-                          />
-                        </div>
-                        <div className="rounded-md border border-border bg-muted/40 px-3 py-2 md:col-span-2">
-                          <p className="text-xs text-muted-foreground">
-                            Auto invoices are now managed in <span className="font-medium text-foreground">General - Activation Dashboard</span>.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                    )}
-
-                    {activeTab === "penalties" && (
-                    <div className="rounded-lg border border-border bg-card p-4 space-y-3">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                        <ShieldAlert className="h-4 w-4 text-brand" />
-                        Late Penalty Rules
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="loanLatePenalty">Loan Late Penalty (%)</Label>
-                          <Input
-                            id="loanLatePenalty"
-                            type="number"
-                            min={0}
-                            max={100}
-                            step="0.01"
-                            value={Number(config.loanLatePenalty ?? 0)}
-                            onChange={(e) => setConfigField("loanLatePenalty", Number.parseFloat(e.target.value || "0"))}
-                            disabled={!canEditInstitutionWorkspace("penalties")}
-                            className={memberInputClass}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="loanLatePenaltyPeriodDays">Loan Late Penalty Period (days)</Label>
-                          <Input
-                            id="loanLatePenaltyPeriodDays"
-                            type="number"
-                            min={1}
-                            value={Number(config.loanLatePenaltyPeriodDays ?? 30)}
-                            onChange={(e) => setConfigField("loanLatePenaltyPeriodDays", Number.parseInt(e.target.value || "30"))}
-                            disabled={!canEditInstitutionWorkspace("penalties")}
-                            className={memberInputClass}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="loanLatePenaltyPeriodUnit">Loan Penalty Period Unit</Label>
-                          <Select
-                            disabled={!canEditInstitutionWorkspace("penalties")}
-                            value={config.loanLatePenaltyPeriodUnit || "day"}
-                            onValueChange={(value) => setConfigField("loanLatePenaltyPeriodUnit", value)}
-                          >
-                            <SelectTrigger className={memberSelectClass}>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="day">Day</SelectItem>
-                              <SelectItem value="week">Week</SelectItem>
-                              <SelectItem value="month">Month</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="membershipLatePenalty">Membership Late Penalty ({config.currency})</Label>
-                          <Input
-                            id="membershipLatePenalty"
-                            type="number"
-                            min={0}
-                            value={Number(config.membershipLatePenalty ?? 0)}
-                            onChange={(e) => setConfigField("membershipLatePenalty", Number.parseFloat(e.target.value || "0"))}
-                            disabled={!canEditInstitutionWorkspace("penalties")}
-                            className={memberInputClass}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="membershipLatePenaltyPeriodDays">Membership Late Penalty Period (days)</Label>
-                          <Input
-                            id="membershipLatePenaltyPeriodDays"
-                            type="number"
-                            min={1}
-                            value={Number(config.membershipLatePenaltyPeriodDays ?? 30)}
-                            onChange={(e) => setConfigField("membershipLatePenaltyPeriodDays", Number.parseInt(e.target.value || "30"))}
-                            disabled={!canEditInstitutionWorkspace("penalties")}
-                            className={memberInputClass}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="membershipLatePenaltyPeriodUnit">Membership Penalty Period Unit</Label>
-                          <Select
-                            disabled={!canEditInstitutionWorkspace("penalties")}
-                            value={config.membershipLatePenaltyPeriodUnit || "day"}
-                            onValueChange={(value) => setConfigField("membershipLatePenaltyPeriodUnit", value)}
-                          >
-                            <SelectTrigger className={memberSelectClass}>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="day">Day</SelectItem>
-                              <SelectItem value="week">Week</SelectItem>
-                              <SelectItem value="month">Month</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      <div className="flex items-start gap-2 text-xs text-muted-foreground">
-                        <BellRing className="h-3.5 w-3.5 mt-0.5" />
-                        <span>
-                          Period means how long after due date a penalty is applied again (for example, every 30 days).
-                        </span>
-                      </div>
-                    </div>
-                    )}
-
-                    {(activeTab === "shares" && isSaccoOrMfi && !config.modules.shares) && (
-                      <div className="rounded-lg border border-dashed border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-                        Shares module is currently disabled. Enable it in <strong className="text-foreground">General - Module Access</strong> to configure share limits and values.
-                      </div>
-                    )}
-
-                    {(activeTab === "shares" && isSaccoOrMfi && config.modules.shares) && (
-                      <>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <Label htmlFor="minShares">Minimum Number of Shares</Label>
+                      {branchProfile && (
+                        <>
+                          <SettingRow label="Branch Name" htmlFor="branchName">
                             <Input
-                              id="minShares"
-                              type="number"
-                              value={Number(config.minimumShares ?? 0)}
-                              onChange={(e) => setConfigField("minimumShares", Number.parseInt(e.target.value || "0"))}
-                              disabled={!canEditInstitutionWorkspace("shares")}
-                              className={memberInputClass}
-                            />
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="maxShares">Maximum Number of Shares</Label>
-                            <Input
-                              id="maxShares"
-                              type="number"
-                              min={0}
-                              value={Number(config.maximumShares ?? 0)}
-                              onChange={(e) => setConfigField("maximumShares", Number.parseInt(e.target.value || "0"))}
-                              disabled={!canEditInstitutionWorkspace("shares")}
-                              className={memberInputClass}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <Label htmlFor="shareAmount">Value per Share ({config.currency})</Label>
-                            <Input
-                              id="shareAmount"
-                              type="number"
-                              value={Number(config.shareValue ?? 0)}
-                              onChange={(e) => setConfigField("shareValue", Number.parseInt(e.target.value || "0"))}
-                              disabled={!canEditInstitutionWorkspace("shares")}
-                              className={memberInputClass}
-                            />
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="sharesHint">Shares Config Hint</Label>
-                            <div id="sharesHint" className="h-10 px-3 rounded-md border border-border bg-muted/40 text-sm flex items-center text-muted-foreground">
-                              Max shares can be left as 0 if you do not cap purchases.
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="pt-4">
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <DollarSign className="h-4 w-4 text-brand" />
-                            <span>
-                              Minimum capital requirement: {config.currency}{" "}
-                              {((Number(config.minimumShares ?? 0) * Number(config.shareValue ?? 0)) || 0).toLocaleString()}
-                            </span>
-                          </div>
-                        </div>
-                      </>
-                    )}
-
-                    {activeTab === "general" && (
-                    <>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="membershipFee">Membership Fee ({config.currency})</Label>
-                        <Input
-                          id="membershipFee"
-                          type="number"
-                          min={0}
-                          value={Number(config.membershipFee ?? 0)}
-                          onChange={(e) => setConfigField("membershipFee", Number.parseInt(e.target.value || "0"))}
-                          disabled={!canEditInstitutionWorkspace("general")}
-                          placeholder="e.g. 50000"
-                          className={memberInputClass}
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="membershipFeePayment">Membership Fee Payment</Label>
-                        <StyledSelect
-                          value={config.membershipFeePayment === "one time" ? "one_time" : (config.membershipFeePayment || "annual")}
-                          onChange={(val) => setConfigField("membershipFeePayment", val)}
-                          placeholder="Select payment frequency"
-                          disabled={!canEditInstitutionWorkspace("general")}
-                          options={[
-                            { value: "one_time", label: "one time", description: "Membership fee is charged once when joining" },
-                            { value: "annual", label: "annual", description: "Membership fee is charged every financial year" },
-                          ]}
-                        />
-                      </div>
-                    </div>
-
-                    <Separator />
-
-                    <div className="rounded-xl border border-border bg-card p-4 space-y-4">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                        <Clock3 className="h-4 w-4 text-brand" />
-                        Financial Year & Member Invoicing Setup
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="financialYear">Financial Year</Label>
-                          <Input
-                            id="financialYear"
-                            type="text"
-                            value={config.financialYear || ""}
-                            onChange={(e) => setConfigField("financialYear", e.target.value)}
-                            disabled={!canEditInstitutionWorkspace("general")}
-                            placeholder="e.g. 2026"
-                            className={memberInputClass}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="financialYearStart">Financial Year Start</Label>
-                          <ReeveDatePicker
-                            value={config.financialYearStart || ""}
-                            onChange={(val) => setConfigField("financialYearStart", val)}
-                            disabled={!canEditInstitutionWorkspace("general")}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="financialYearEnd">Financial Year End</Label>
-                          <ReeveDatePicker
-                            value={config.financialYearEnd || ""}
-                            onChange={(val) => setConfigField("financialYearEnd", val)}
-                            disabled={!canEditInstitutionWorkspace("general")}
-                          />
-                        </div>
-                      </div>
-                      <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/40 p-3.5">
-                        <div>
-                          <p className="text-sm font-semibold text-foreground">Bill New Members For Previous Months</p>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            Automatically bill newly registered members for unbilled prior months in the active financial year.
-                          </p>
-                        </div>
-                        <label htmlFor="newMemberBillPrevMonths" className="relative inline-flex cursor-pointer">
-                          <input
-                            id="newMemberBillPrevMonths"
-                            type="checkbox"
-                            className="peer sr-only"
-                            checked={!!config.newMemberBillPrevMonths}
-                            disabled={!canEditInstitutionWorkspace("general")}
-                            onChange={(e) => setConfigField("newMemberBillPrevMonths", e.target.checked)}
-                          />
-                          <span className="h-5 w-9 rounded-full bg-muted-foreground/30 transition-colors peer-checked:bg-brand" />
-                          <span className="pointer-events-none absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4 peer-checked:bg-brand-foreground" />
-                        </label>
-                      </div>
-                    </div>
-                    </>
-                    )}
-
-                  </CardContent>
-                </Card>
-                )}
-
-                {/* Institution Profile (Organization) */}
-                {activeTab === "organization" && (
-                <Card className="group border-border bg-card shadow-md rounded-2xl">
-                  <CardHeader>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <CardTitle className="flex items-center gap-2">
-                          <User className="h-5 w-5 text-brand" />
-                          {terminology.name} Profile
-                        </CardTitle>
-                        <CardDescription>Institution legal details and your branch contact (name, address, phone, email, established date).</CardDescription>
-                      </div>
-                      <div className={`flex items-center gap-2 transition-opacity ${isOrgEditMode ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
-                        {isOrgEditMode ? (
-                          <>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={handleCancelOrgEdit}
-                              disabled={isSavingOrg}
-                              className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                              aria-label="Cancel editing organization profile"
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={handleSaveOrgEdit}
-                              disabled={isSavingOrg}
-                              className="h-8 w-8 text-brand hover:bg-brand/10 hover:text-brand-700"
-                              aria-label="Save organization profile"
-                            >
-                              <Save className="h-4 w-4" />
-                            </Button>
-                          </>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={handleStartOrgEdit}
-                            disabled={!canEditOrganizationProfile}
-                            className="h-8 w-8 text-muted-foreground hover:bg-brand/10 hover:text-brand"
-                            aria-label="Edit organization profile"
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label>{terminology.name} Name</Label>
-                        <Input value={org?.name || ""} readOnly className={memberInputClass} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Institution Type</Label>
-                        <Input value={org?.type || ""} readOnly className={memberInputClass} />
-                      </div>
-                    </div>
-
-                    <Separator />
-
-                    <div className="space-y-2">
-                      <Label htmlFor="regNo">Registration Number</Label>
-                      <Input id="regNo" value={org?.registration_number || ""} onChange={(e) => setOrgField("registration_number", e.target.value)} disabled={!isOrgEditMode} className={memberInputClass} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="licenseNo">License Number</Label>
-                      <Input id="licenseNo" value={org?.license_number || ""} onChange={(e) => setOrgField("license_number", e.target.value)} disabled={!isOrgEditMode} className={memberInputClass} />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="website">Website</Label>
-                        <Input id="website" value={org?.website || ""} onChange={(e) => setOrgField("website", e.target.value)} disabled={!isOrgEditMode} placeholder="https://example.com" className={memberInputClass} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="logo">Logo Link</Label>
-                        <Input id="logo" value={org?.logo || ""} onChange={(e) => setOrgField("logo", e.target.value)} disabled={!isOrgEditMode} placeholder="https://example.com/logo.png" className={memberInputClass} />
-                      </div>
-                    </div>
-
-                    {branchProfile && (
-                      <>
-                        <Separator />
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-2 md:col-span-2">
-                            <Label htmlFor="orgTabBranchName">Branch name</Label>
-                            <Input
-                              id="orgTabBranchName"
+                              id="branchName"
                               value={branchProfile.name}
                               onChange={(e) => setBranchField("name", e.target.value)}
-                              disabled={!isOrgEditMode}
+                              disabled={!canEditInstitutionWorkspace("general")}
                               className={memberInputClass}
                             />
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="orgTabBranchEstablished">Established date</Label>
+                          </SettingRow>
+
+                          <SettingRow label="Branch Code" htmlFor="branchCode" description="Read-only system identifier.">
+                            <Input id="branchCode" value={branchProfile.branch_code} readOnly className={memberInputClass} />
+                          </SettingRow>
+
+                          <SettingRow label="Established Date">
                             <ReeveDatePicker
                               value={branchProfile.established_date}
                               onChange={(val) => setBranchField("established_date", val)}
                               placeholder="Established date"
-                              disabled={!isOrgEditMode}
+                              disabled={!canEditInstitutionWorkspace("general")}
                             />
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="orgTabBranchCode">Branch code</Label>
-                            <Input id="orgTabBranchCode" value={branchProfile.branch_code} readOnly className={memberInputClass} />
-                          </div>
-                          <div className="space-y-2 md:col-span-2">
-                            <Label htmlFor="orgTabBranchAddress">Address</Label>
-                            <Textarea
-                              id="orgTabBranchAddress"
-                              rows={3}
-                              value={branchProfile.address}
-                              onChange={(e) => setBranchField("address", e.target.value)}
-                              disabled={!isOrgEditMode}
-                              className={`${memberInputClass} min-h-[88px] resize-y`}
-                            />
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="orgTabBranchPhone">Phone</Label>
+                          </SettingRow>
+
+                          <SettingRow label="Branch Phone" htmlFor="branchPhone">
                             <Input
-                              id="orgTabBranchPhone"
+                              id="branchPhone"
                               value={branchProfile.phone_number}
                               onChange={(e) => setBranchField("phone_number", e.target.value)}
-                              disabled={!isOrgEditMode}
+                              disabled={!canEditInstitutionWorkspace("general")}
                               className={memberInputClass}
                             />
-                          </div>
-                          <div className="space-y-2">
-                            <Label htmlFor="orgTabBranchEmail">Email</Label>
+                          </SettingRow>
+
+                          <SettingRow label="Branch Email" htmlFor="branchEmail">
                             <Input
-                              id="orgTabBranchEmail"
+                              id="branchEmail"
                               type="email"
                               value={branchProfile.email}
                               onChange={(e) => setBranchField("email", e.target.value)}
-                              disabled={!isOrgEditMode}
+                              disabled={!canEditInstitutionWorkspace("general")}
                               className={memberInputClass}
                             />
-                          </div>
-                        </div>
-                      </>
-                    )}
+                          </SettingRow>
 
-                  </CardContent>
-                </Card>
-                )}
-
-                {/* Institution Admins */}
-                {activeTab === "admin" && (
-                <Card className="border-border bg-card shadow-md rounded-2xl">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <User className="h-5 w-5 text-brand" />
-                      Institution Admins
-                    </CardTitle>
-                    <CardDescription>Read-only view of administrators in your institution.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <Badge className="bg-brand/15 text-brand border border-brand/25 hover:bg-brand/20">
-                        Admins: {staffMembers.filter((s) => s.role === "institution_admin").length}
-                      </Badge>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {[...staffMembers]
-                        .filter((member) => member.role === "institution_admin")
-                        .sort((a, b) => {
-                          return String(a.full_name || "").localeCompare(String(b.full_name || ""))
-                        })
-                        .map((member) => (
-                          <div key={member.id} className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand/35">
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="flex items-center gap-3 min-w-0">
-                                <div className="h-10 w-10 rounded-full border border-brand/25 bg-brand/15 text-brand flex items-center justify-center text-xs font-bold shrink-0">
-                                  {getInitials(member.full_name)}
-                                </div>
-                                <div className="min-w-0">
-                                  <p className="text-sm font-semibold text-foreground truncate">{member.full_name || "Unnamed Staff"}</p>
-                                  <p className="text-xs text-muted-foreground truncate">{member.email || "No email"}</p>
-                                </div>
-                              </div>
-                              {member.role === "institution_admin" && (
-                                <Badge className="bg-brand text-brand-foreground hover:bg-brand">Admin</Badge>
-                              )}
-                            </div>
-                            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                              <div className="rounded-md bg-muted/60 px-2 py-1.5 text-muted-foreground">
-                                Role: <span className="text-foreground font-medium">{formatRole(member.role)}</span>
-                              </div>
-                              <div className="rounded-md bg-muted/60 px-2 py-1.5 text-muted-foreground">
-                                Status: <span className="text-foreground font-medium">{member.status || "Unknown"}</span>
-                              </div>
-                              <div className="col-span-2 rounded-md bg-muted/60 px-2 py-1.5 text-muted-foreground truncate">
-                                Email: <span className="text-foreground font-medium">{member.email || "Not provided"}</span>
-                              </div>
-                              <div className="col-span-2 rounded-md bg-muted/60 px-2 py-1.5 text-muted-foreground truncate">
-                                Phone: <span className="text-foreground font-medium">{member.phone_number || "Not provided"}</span>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      {staffMembers.filter((member) => member.role === "institution_admin").length === 0 && (
-                        <div className="md:col-span-2 rounded-xl border border-dashed border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-                          No admin records found for this institution.
-                        </div>
-                      )}
-                    </div>
-                    <div className="pt-1 text-xs text-muted-foreground">
-                      Directory updates automatically when staff are added or updated.
-                    </div>
-                  </CardContent>
-                </Card>
-                )}
-
-                {activeTab === "permissions" && (
-                <Card className="border-border bg-card shadow-md rounded-2xl">
-                  <CardHeader>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <CardTitle className="flex items-center gap-2">
-                          <Shield className="h-5 w-5 text-brand" />
-                          Roles & Permissions
-                        </CardTitle>
-                        <CardDescription>
-                          {rolePermPayload?.branch?.name
-                            ? `Applies to branch “${rolePermPayload.branch.name}” only.`
-                            : "Applies to your branch only."}{" "}
-                        </CardDescription>
-                      </div>
-                      <Button
-                        type="button"
-                        className="bg-brand hover:bg-brand-700 text-brand-foreground shrink-0 cursor-pointer"
-                        disabled={!settingsPermissions.editRolePermissions || !rolePermDirty || rolePermLoading || isSavingRolePermissions || !selectedRoleId}
-                        onClick={() => void handleSaveRolePermissions()}
-                      >
-                        {isSavingRolePermissions ? "Saving…" : "Save role"}
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-5">
-                    {rolePermLoading && (
-                      <p className="text-sm text-muted-foreground">Loading roles and permissions…</p>
-                    )}
-                    {!rolePermLoading && rolePermPayload && rolePermPayload.roles.length === 0 && (
-                      <p className="text-sm text-muted-foreground">No editable roles were returned for your institution.</p>
-                    )}
-                    {!rolePermLoading && rolePermPayload && rolePermPayload.roles.length > 0 && (
-                      <>
-                        <div className="space-y-2 max-w-md">
-                          <Label>Role</Label>
-                          <StyledSelect
-                            value={selectedRoleId}
-                            onChange={handleRolePermissionRoleChange}
-                            placeholder="Select a role"
-                            options={rolePermPayload.roles.map((r) => ({ value: r.id, label: r.name }))}
-                            searchable
-                          />
-                          {selectedRoleForPerms?.description && (
-                            <p className="text-xs text-muted-foreground">{selectedRoleForPerms.description}</p>
-                          )}
-                        </div>
-                        {isAdminBranchRole && !actorIsSuperForPerms && (
-                          <p className="text-xs text-muted-foreground rounded-lg border border-border bg-muted/40 px-3 py-2">
-                            The Admin role always keeps “Edit role permissions” enabled so branch settings stay manageable.
-                          </p>
-                        )}
-                        <div className="max-h-[60vh] overflow-y-auto space-y-6 pr-1">
-                          {rolePermissionsByModule.map(([module, perms]) => (
-                            <div key={module} className="space-y-2">
-                              <p className="text-xs font-semibold uppercase tracking-wide text-brand">{module}</p>
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                {perms.map((p) => {
-                                  const locked = isPermissionLockedForRole(p)
-                                  const checked = draftRolePermissionIds.includes(p.id)
-                                  const disabled = locked || rolePermLoading
-                                  return (
-                                    <button
-                                      key={p.id}
-                                      type="button"
-                                      role="checkbox"
-                                      aria-checked={checked}
-                                      aria-disabled={disabled}
-                                      disabled={disabled}
-                                      onClick={() => handleToggleRolePermission(p)}
-                                      className={`flex w-full items-start gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left text-sm transition-colors ${
-                                        disabled
-                                          ? "cursor-not-allowed opacity-80"
-                                          : "cursor-pointer hover:border-brand/45 focus-visible:outline-none focus-visible:ring-[1.5px] focus-visible:ring-brand focus-visible:ring-offset-1"
-                                      }`}
-                                    >
-                                      <span
-                                        className={`relative mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border-2 transition-all ${
-                                          checked
-                                            ? "border-brand bg-brand"
-                                            : "border-muted-foreground/40 bg-background" + (disabled ? "" : " hover:border-brand/60")
-                                        }`}
-                                      >
-                                        {checked && (
-                                          <svg
-                                            className="h-3 w-3 text-brand-foreground"
-                                            fill="none"
-                                            viewBox="0 0 24 24"
-                                            stroke="currentColor"
-                                            strokeWidth={3}
-                                            aria-hidden
-                                          >
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                          </svg>
-                                        )}
-                                      </span>
-                                      <span className="min-w-0">
-                                        <span className="font-medium text-foreground">{formatPermissionLabel(p.name)}</span>
-                                        <span className="block text-[11px] text-muted-foreground truncate" title={p.name}>
-                                          {p.name}
-                                        </span>
-                                      </span>
-                                    </button>
-                                  )
-                                })}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </CardContent>
-                </Card>
-                )}
-                {activeTab === "savings_plan" && (
-                <Card className="border-border bg-card shadow-md rounded-2xl">
-                  <CardHeader>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <CardTitle className="flex items-center gap-2">
-                          <Calendar className="h-5 w-5 text-brand" />
-                          Savings Plan Schedule
-                        </CardTitle>
-                        <CardDescription>
-                          Configure automated savings billing frequency, days, and billing start dates for your branch.
-                        </CardDescription>
-                      </div>
-                      <Badge
-                        variant="outline"
-                        className={savingsPlan ? "border-brand/35 bg-brand/10 text-brand" : "border-border bg-muted text-muted-foreground"}
-                      >
-                        {savingsPlan ? "Configured" : "Not Configured"}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/40 p-4">
-                      <div>
-                        <p className="text-sm font-semibold text-foreground">Use Account Saving Day</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          When enabled, automated savings billing will use each account&apos;s configured saving day instead of the branch plan auto savings day.
-                        </p>
-                      </div>
-                      <label htmlFor="sp_use_account_saving_day" className="relative inline-flex cursor-pointer shrink-0">
-                        <input
-                          id="sp_use_account_saving_day"
-                          type="checkbox"
-                          className="peer sr-only"
-                          checked={savingsPlanForm.use_account_saving_day === "true"}
-                          onChange={(e) => setSavingsPlanForm((prev) => ({ ...prev, use_account_saving_day: e.target.checked ? "true" : "false" }))}
-                          disabled={!canEditInstitutionConfig}
-                        />
-                        <span className="h-5 w-9 rounded-full bg-muted-foreground/30 transition-colors peer-checked:bg-brand" />
-                        <span className="pointer-events-none absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4 peer-checked:bg-brand-foreground" />
-                      </label>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                      <div className="space-y-2">
-                        <Label htmlFor="sp_frequency_unit">Frequency Unit</Label>
-                        <StyledSelect
-                          value={savingsPlanForm.frequency_unit}
-                          onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, frequency_unit: val }))}
-                          placeholder="Select unit"
-                          disabled={!canEditInstitutionConfig}
-                          options={[
-                            { value: "MONTH", label: "Month" },
-                            { value: "WEEK", label: "Week" },
-                            { value: "DAY", label: "Day" },
-                            { value: "YEAR", label: "Year" },
-                          ]}
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="sp_frequency_value">Frequency Value (Interval)</Label>
-                        <Input
-                          id="sp_frequency_value"
-                          type="text"
-                          placeholder="e.g. 1 (Every 1 month/week)"
-                          value={savingsPlanForm.frequency_value}
-                          onChange={(e) => setSavingsPlanForm((prev) => ({ ...prev, frequency_value: e.target.value }))}
-                          disabled={!canEditInstitutionConfig}
-                          className={memberInputClass}
-                        />
-                      </div>
-
-                      {savingsPlanForm.use_account_saving_day !== "true" && (
-                        <>
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between gap-2 flex-wrap">
-                              <Label htmlFor="sp_auto_savings_day">Auto Savings Day</Label>
-                              {savingsPlanForm.frequency_unit === "MONTH" && (
-                                <div className="inline-flex items-center rounded-lg border border-border bg-muted p-0.5 text-xs font-medium flex-wrap">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setAutoSavingsDayMode("fixed")
-                                      setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: "Monday" }))
-                                    }}
-                                    className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-                                      autoSavingsDayMode === "fixed"
-                                        ? "bg-brand text-brand-foreground shadow-sm font-semibold"
-                                        : "text-muted-foreground hover:text-foreground"
-                                    }`}
-                                    disabled={!canEditInstitutionConfig}
-                                  >
-                                    Fixed Day
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setAutoSavingsDayMode("ordinal")
-                                      setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: "1st Monday" }))
-                                    }}
-                                    className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-                                      autoSavingsDayMode === "ordinal"
-                                        ? "bg-brand text-brand-foreground shadow-sm font-semibold"
-                                        : "text-muted-foreground hover:text-foreground"
-                                    }`}
-                                    disabled={!canEditInstitutionConfig}
-                                  >
-                                    Ordinal Day
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setAutoSavingsDayMode("includes")
-                                      setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: "includes 4" }))
-                                    }}
-                                    className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-                                      autoSavingsDayMode === "includes"
-                                        ? "bg-brand text-brand-foreground shadow-sm font-semibold"
-                                        : "text-muted-foreground hover:text-foreground"
-                                    }`}
-                                    disabled={!canEditInstitutionConfig}
-                                  >
-                                    Includes
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setAutoSavingsDayMode("custom")
-                                      setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: "1" }))
-                                    }}
-                                    className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-                                      autoSavingsDayMode === "custom"
-                                        ? "bg-brand text-brand-foreground shadow-sm font-semibold"
-                                        : "text-muted-foreground hover:text-foreground"
-                                    }`}
-                                    disabled={!canEditInstitutionConfig}
-                                  >
-                                    Day of Month
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-
-                            {savingsPlanForm.frequency_unit === "DAY" ? (
-                              <p className="text-xs text-muted-foreground italic pt-2">
-                                Auto savings day is not required for daily billing frequency.
-                              </p>
-                            ) : savingsPlanForm.frequency_unit === "WEEK" ? (
-                              <StyledSelect
-                                value={savingsPlanForm.auto_savings_day || ""}
-                                onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: val || null }))}
-                                placeholder="Select day of week (Optional)"
-                                disabled={!canEditInstitutionConfig}
-                                options={[
-                                  { value: "", label: "None (Based on Start Date)" },
-                                  { value: "Sunday", label: "Sunday" },
-                                  { value: "Monday", label: "Monday" },
-                                  { value: "Tuesday", label: "Tuesday" },
-                                  { value: "Wednesday", label: "Wednesday" },
-                                  { value: "Thursday", label: "Thursday" },
-                                  { value: "Friday", label: "Friday" },
-                                  { value: "Saturday", label: "Saturday" },
-                                ]}
-                              />
-                            ) : autoSavingsDayMode === "fixed" ? (
-                              <StyledSelect
-                                value={savingsPlanForm.auto_savings_day && FIXED_WEEK_DAYS.includes(savingsPlanForm.auto_savings_day) ? savingsPlanForm.auto_savings_day : "Monday"}
-                                onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: val }))}
-                                placeholder="Select day of week"
-                                disabled={!canEditInstitutionConfig}
-                                options={[
-                                  { value: "Sunday", label: "Sunday" },
-                                  { value: "Monday", label: "Monday" },
-                                  { value: "Tuesday", label: "Tuesday" },
-                                  { value: "Wednesday", label: "Wednesday" },
-                                  { value: "Thursday", label: "Thursday" },
-                                  { value: "Friday", label: "Friday" },
-                                  { value: "Saturday", label: "Saturday" },
-                                ]}
-                              />
-                            ) : autoSavingsDayMode === "ordinal" ? (
-                              <StyledSelect
-                                value={savingsPlanForm.auto_savings_day || "1st Monday"}
-                                onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: val }))}
-                                placeholder="Select ordinal weekday"
-                                disabled={!canEditInstitutionConfig}
-                                options={ORDINAL_WEEKDAY_OPTIONS}
-                              />
-                            ) : autoSavingsDayMode === "includes" ? (
-                              <StyledSelect
-                                value={savingsPlanForm.auto_savings_day || "includes 4"}
-                                onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: val }))}
-                                placeholder="Select includes day rule"
-                                disabled={!canEditInstitutionConfig}
-                                options={INCLUDES_DAY_OPTIONS}
-                              />
-                            ) : (
-                              <Input
-                                id="sp_auto_savings_day"
-                                type="text"
-                                placeholder="e.g. 1, 15, last_day"
-                                value={savingsPlanForm.auto_savings_day || ""}
-                                onChange={(e) => setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: e.target.value }))}
-                                disabled={!canEditInstitutionConfig}
-                                className={memberInputClass}
-                              />
-                            )}
-                          </div>
-
-                          <div className="space-y-2">
-                            <Label htmlFor="sp_start_date">Start Date</Label>
-                            <ReeveDatePicker
-                              value={savingsPlanForm.start_date || ""}
-                              onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, start_date: val }))}
-                              placeholder="Select start date"
-                              disabled={!canEditInstitutionConfig}
+                          <SettingRow label="Branch Address" htmlFor="branchAddress" align="start" controlWidth="lg">
+                            <Textarea
+                              id="branchAddress"
+                              rows={3}
+                              value={branchProfile.address}
+                              onChange={(e) => setBranchField("address", e.target.value)}
+                              disabled={!canEditInstitutionWorkspace("general")}
+                              className={`${memberInputClass} min-h-[84px] resize-y`}
                             />
-                          </div>
-
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <Label htmlFor="sp_next_billing_date">Next Billing Date</Label>
-                              <Badge variant="outline" className="text-[10px] border-brand/40 bg-brand/10 text-brand">
-                                Auto-calculated
-                              </Badge>
-                            </div>
-                            <ReeveDatePicker
-                              value={savingsPlanForm.next_billing_date || ""}
-                              onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, next_billing_date: val }))}
-                              placeholder="Auto-calculated from start date"
-                              disabled={!canEditInstitutionConfig}
-                            />
-                          </div>
+                          </SettingRow>
                         </>
                       )}
-                    </div>
+                    </SettingsSection>
+                  )}
+                </>
+              )}
 
-                    {canEditInstitutionConfig && (
-                      <div className="flex justify-end gap-3 pt-4 border-t border-border">
-                        <Button
-                          type="button"
-                          onClick={handleSaveSavingsPlan}
-                          disabled={isSavingSavingsPlan}
-                          className="bg-brand hover:bg-brand-700 text-brand-foreground cursor-pointer"
-                        >
-                          {isSavingSavingsPlan ? "Saving Plan..." : "Save Savings Plan"}
-                        </Button>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-                )}
-                {activeTab === "account_types" && (
-                <Card className="border-border bg-card shadow-md rounded-2xl">
-                  <CardHeader>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <CardTitle className="flex items-center gap-2">
-                          <Tags className="h-5 w-5 text-brand" />
-                          Savings Account Types
-                        </CardTitle>
-                        <CardDescription>
-                          Manage branch account types and configure auto-billing preferences for savings accounts.
-                        </CardDescription>
-                      </div>
-                      <Button
-                        onClick={() => {
-                          setEditingAccountType(null)
-                          setAccountTypeFormName("")
-                          setAccountTypeFormStatus("Active")
-                          setAccountTypeFormAutoBill("false")
-                          setIsAddAccountTypeOpen(true)
-                        }}
-                        disabled={!canEditInstitutionConfig}
-                        className="bg-brand text-brand-foreground hover:bg-brand-700 gap-2 rounded-xl cursor-pointer"
-                      >
-                        <Plus className="h-4 w-4" />
-                        Add Account Type
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-0">
-                    <DataTable
-                      title="Savings Account Types"
-                      columns={accountTypesColumns}
-                      rows={paginatedAccountTypes}
-                      loading={loadingAccountTypes}
-                      tabularFilters={accountTypeTabFilters}
-                      tabularFilterField="status"
-                      filterFields={accountTypesFilterFields}
-                      onQueryParamsChange={handleAccountTypesQueryParamsChange}
-                      emptyMessage="No savings account types found matching your criteria. Click 'Add Account Type' to create one."
-                      getRowId={(row) => row.id}
-                      pagination={{
-                        page: accountTypesPage,
-                        rowsPerPage: accountTypesRowsPerPage,
-                        total: filteredAccountTypes.length,
-                        onPageChange: handleAccountTypesPageChange,
-                        onRowsPerPageChange: handleAccountTypesRowsPerPageChange,
-                        rowsPerPageOptions: [5, 10, 25, 50],
-                      }}
-                    />
-                  </CardContent>
-                </Card>
-                )}
-                </div>
-              </div>
-
-              <AnimatePresence>
-                {isAddAccountTypeOpen && (
-                  <motion.div
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
+              {/* LOAN POLICIES TAB */}
+              {activeTab === "loan" && (
+                <SettingsSection
+                  title="Lending & Invoicing Rules"
+                  description="Control concurrent member loans, overdue thresholds, and automatic default timelines."
+                >
+                  <SettingRow
+                    label="Maximum Parallel Loans"
+                    htmlFor="maximumParallelLoans"
+                    description="Maximum number of active loans a single member can hold at the same time."
+                    controlWidth="sm"
                   >
-                    <div
-                      className="absolute inset-0 bg-black/50"
-                      onClick={() => {
-                        if (!isSavingAccountType) {
-                          setIsAddAccountTypeOpen(false)
-                          setEditingAccountType(null)
-                        }
-                      }}
+                    <Input
+                      id="maximumParallelLoans"
+                      type="number"
+                      min={1}
+                      step="1"
+                      value={Number(config.maximumParallelLoans ?? 1)}
+                      onChange={(e) => setConfigField("maximumParallelLoans", Number.parseInt(e.target.value || "1"))}
+                      disabled={!canEditInstitutionWorkspace("loan")}
+                      className={memberInputClass}
                     />
-                    <motion.div
-                      className="relative z-10 w-full max-w-md max-h-[90vh] overflow-y-auto space-y-4 rounded-2xl border border-border bg-card text-card-foreground p-6 shadow-xl"
-                      initial={{ opacity: 0, scale: 0.96, y: 10 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.96, y: 10 }}
-                      transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-                    >
-                      <div className="flex items-center justify-between pb-2 border-b border-border">
-                        <div>
-                          <h3 className="text-lg font-semibold text-foreground">
-                            {editingAccountType ? "Edit Account Type" : "Add Account Type"}
-                          </h3>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            {editingAccountType
-                              ? "Update details and auto-billing preference for this savings account type."
-                              : "Create a new savings account type for your branch."}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!isSavingAccountType) {
-                              setIsAddAccountTypeOpen(false)
-                              setEditingAccountType(null)
-                            }
-                          }}
-                          className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-                        >
-                          <X className="h-5 w-5" />
-                        </button>
-                      </div>
+                  </SettingRow>
 
-                      <div className="space-y-4 py-2">
-                        <div className="space-y-2">
-                          <Label htmlFor="atName">Account Type Name</Label>
-                          <Input
-                            id="atName"
-                            placeholder="e.g. Voluntary Savings, Fixed Deposit"
-                            value={accountTypeFormName}
-                            onChange={(e) => setAccountTypeFormName(e.target.value)}
-                            className={memberInputClass}
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="atStatus">Status</Label>
-                          <div>
+                  <SettingRow
+                    label="Auto Default After Days Past Due"
+                    htmlFor="defaultedAfterDays"
+                    description="Number of days after a missed repayment before a loan is marked defaulted."
+                    controlWidth="sm"
+                  >
+                    <Input
+                      id="defaultedAfterDays"
+                      type="number"
+                      min={1}
+                      value={Number(config.defaultedAfterDays ?? 90)}
+                      onChange={(e) => setConfigField("defaultedAfterDays", Number.parseInt(e.target.value || "90"))}
+                      disabled={!canEditInstitutionWorkspace("loan")}
+                      className={memberInputClass}
+                    />
+                  </SettingRow>
+
+                  <SettingRow
+                    label="Invoice Due Period (days)"
+                    htmlFor="invoicePeriodDays"
+                    description="Default grace period before newly generated invoices become overdue."
+                    controlWidth="sm"
+                  >
+                    <Input
+                      id="invoicePeriodDays"
+                      type="number"
+                      min={1}
+                      value={Number(config.invoicePeriodDays ?? 30)}
+                      onChange={(e) => setConfigField("invoicePeriodDays", Number.parseInt(e.target.value || "30"))}
+                      disabled={!canEditInstitutionWorkspace("loan")}
+                      className={memberInputClass}
+                    />
+                  </SettingRow>
+
+                  <SettingRow
+                    label="Savings Overdue Period (days)"
+                    htmlFor="savingsOverduePeriod"
+                    description="Days before unpaid scheduled savings contributions are flagged overdue."
+                    controlWidth="sm"
+                  >
+                    <Input
+                      id="savingsOverduePeriod"
+                      type="number"
+                      min={1}
+                      value={Number(config.savingsOverduePeriod ?? 30)}
+                      onChange={(e) => setConfigField("savingsOverduePeriod", Number.parseInt(e.target.value || "30"))}
+                      disabled={!canEditInstitutionWorkspace("loan")}
+                      className={memberInputClass}
+                    />
+                  </SettingRow>
+                </SettingsSection>
+              )}
+
+              {/* PENALTIES TAB */}
+              {activeTab === "penalties" && (
+                <>
+                  <SettingsSection
+                    title="Loan Late Penalties"
+                    description="Interest penalty rate and recurrence period applied to overdue loan repayments."
+                  >
+                    <SettingRow
+                      label="Loan Late Penalty (%)"
+                      htmlFor="loanLatePenalty"
+                      description="Percentage charged on overdue loan balances."
+                      controlWidth="sm"
+                    >
+                      <Input
+                        id="loanLatePenalty"
+                        type="number"
+                        min={0}
+                        max={100}
+                        step="0.01"
+                        value={Number(config.loanLatePenalty ?? 0)}
+                        onChange={(e) => setConfigField("loanLatePenalty", Number.parseFloat(e.target.value || "0"))}
+                        disabled={!canEditInstitutionWorkspace("penalties")}
+                        className={memberInputClass}
+                      />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Recurrence Period (days)"
+                      htmlFor="loanLatePenaltyPeriodDays"
+                      description="How often after the due date the penalty is reapplied (e.g. every 30 days)."
+                      controlWidth="sm"
+                    >
+                      <Input
+                        id="loanLatePenaltyPeriodDays"
+                        type="number"
+                        min={1}
+                        value={Number(config.loanLatePenaltyPeriodDays ?? 30)}
+                        onChange={(e) => setConfigField("loanLatePenaltyPeriodDays", Number.parseInt(e.target.value || "30"))}
+                        disabled={!canEditInstitutionWorkspace("penalties")}
+                        className={memberInputClass}
+                      />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Penalty Period Unit"
+                      description="Time unit used when calculating recurring loan late penalties."
+                      controlWidth="sm"
+                    >
+                      <StyledSelect
+                        disabled={!canEditInstitutionWorkspace("penalties")}
+                        value={config.loanLatePenaltyPeriodUnit || "day"}
+                        onChange={(value) => setConfigField("loanLatePenaltyPeriodUnit", value)}
+                        placeholder="Select period unit"
+                        options={[
+                          { value: "day", label: "Day" },
+                          { value: "week", label: "Week" },
+                          { value: "month", label: "Month" },
+                        ]}
+                      />
+                    </SettingRow>
+                  </SettingsSection>
+
+                  <SettingsSection
+                    title="Membership Late Penalties"
+                    description="Flat penalty amount and recurrence cycle for overdue membership fees."
+                  >
+                    <SettingRow
+                      label={`Membership Late Penalty (${config.currency})`}
+                      htmlFor="membershipLatePenalty"
+                      description="Fixed penalty fee added to overdue membership invoices."
+                      controlWidth="sm"
+                    >
+                      <Input
+                        id="membershipLatePenalty"
+                        type="number"
+                        min={0}
+                        value={Number(config.membershipLatePenalty ?? 0)}
+                        onChange={(e) => setConfigField("membershipLatePenalty", Number.parseFloat(e.target.value || "0"))}
+                        disabled={!canEditInstitutionWorkspace("penalties")}
+                        className={memberInputClass}
+                      />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Recurrence Period (days)"
+                      htmlFor="membershipLatePenaltyPeriodDays"
+                      description="Interval between recurring membership penalty charges."
+                      controlWidth="sm"
+                    >
+                      <Input
+                        id="membershipLatePenaltyPeriodDays"
+                        type="number"
+                        min={1}
+                        value={Number(config.membershipLatePenaltyPeriodDays ?? 30)}
+                        onChange={(e) => setConfigField("membershipLatePenaltyPeriodDays", Number.parseInt(e.target.value || "30"))}
+                        disabled={!canEditInstitutionWorkspace("penalties")}
+                        className={memberInputClass}
+                      />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Penalty Period Unit"
+                      description="Time unit applied to membership penalty intervals."
+                      controlWidth="sm"
+                    >
+                      <StyledSelect
+                        disabled={!canEditInstitutionWorkspace("penalties")}
+                        value={config.membershipLatePenaltyPeriodUnit || "day"}
+                        onChange={(value) => setConfigField("membershipLatePenaltyPeriodUnit", value)}
+                        placeholder="Select period unit"
+                        options={[
+                          { value: "day", label: "Day" },
+                          { value: "week", label: "Week" },
+                          { value: "month", label: "Month" },
+                        ]}
+                      />
+                    </SettingRow>
+                  </SettingsSection>
+                </>
+              )}
+
+              {/* SHARES TAB */}
+              {activeTab === "shares" && isSaccoOrMfi && (
+                !config.modules.shares ? (
+                  <div className="rounded-xl border border-dashed border-border bg-muted/30 p-6 text-sm text-muted-foreground">
+                    Shares module is currently disabled. Enable <strong className="text-foreground">Shares</strong> in{" "}
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("general")}
+                      className="font-medium text-brand hover:underline cursor-pointer"
+                    >
+                      General → Modules &amp; Automation
+                    </button>{" "}
+                    to configure share pricing and holding limits.
+                  </div>
+                ) : (
+                  <SettingsSection
+                    title="Share Capital & Limits"
+                    description="Define per-share valuation and minimum/maximum share holdings per member."
+                    action={
+                      <span className="text-xs font-medium text-muted-foreground">
+                        Min capital:{" "}
+                        <strong className="text-foreground tabular-nums">
+                          {config.currency}{" "}
+                          {((Number(config.minimumShares ?? 0) * Number(config.shareValue ?? 0)) || 0).toLocaleString()}
+                        </strong>
+                      </span>
+                    }
+                  >
+                    <SettingRow
+                      label={`Value per Share (${config.currency})`}
+                      htmlFor="shareAmount"
+                      description="Unit price for each share purchased or transferred."
+                      controlWidth="sm"
+                    >
+                      <Input
+                        id="shareAmount"
+                        type="number"
+                        value={Number(config.shareValue ?? 0)}
+                        onChange={(e) => setConfigField("shareValue", Number.parseInt(e.target.value || "0"))}
+                        disabled={!canEditInstitutionWorkspace("shares")}
+                        className={memberInputClass}
+                      />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Minimum Shares"
+                      htmlFor="minShares"
+                      description="Minimum number of shares a member must hold."
+                      controlWidth="sm"
+                    >
+                      <Input
+                        id="minShares"
+                        type="number"
+                        min={0}
+                        value={Number(config.minimumShares ?? 0)}
+                        onChange={(e) => setConfigField("minimumShares", Number.parseInt(e.target.value || "0"))}
+                        disabled={!canEditInstitutionWorkspace("shares")}
+                        className={memberInputClass}
+                      />
+                    </SettingRow>
+
+                    <SettingRow
+                      label="Maximum Shares"
+                      htmlFor="maxShares"
+                      description="Leave as 0 if purchases are uncapped."
+                      controlWidth="sm"
+                    >
+                      <Input
+                        id="maxShares"
+                        type="number"
+                        min={0}
+                        value={Number(config.maximumShares ?? 0)}
+                        onChange={(e) => setConfigField("maximumShares", Number.parseInt(e.target.value || "0"))}
+                        disabled={!canEditInstitutionWorkspace("shares")}
+                        className={memberInputClass}
+                      />
+                    </SettingRow>
+                  </SettingsSection>
+                )
+              )}
+
+              {/* SAVINGS PLAN TAB */}
+              {activeTab === "savings_plan" && (
+                <SettingsSection
+                  title="Savings Plan Schedule"
+                  description="Configure automated recurring savings billing frequency, schedule rules, and start dates."
+                  action={
+                    <Badge
+                      variant="outline"
+                      className={
+                        savingsPlan
+                          ? "border-brand/35 bg-brand/10 text-brand"
+                          : "border-border bg-muted text-muted-foreground"
+                      }
+                    >
+                      {savingsPlan ? "Configured" : "Not Configured"}
+                    </Badge>
+                  }
+                >
+                  <SettingRow
+                    label="Use Account Saving Day"
+                    htmlFor="sp_use_account_saving_day"
+                    description="Use each savings account's individual saving day instead of the branch-wide schedule day."
+                    controlWidth="auto"
+                  >
+                    <SettingToggle
+                      id="sp_use_account_saving_day"
+                      checked={savingsPlanForm.use_account_saving_day === "true"}
+                      disabled={!canEditSavingsPlan}
+                      ariaLabel="Use Account Saving Day"
+                      onChange={(checked) =>
+                        setSavingsPlanForm((prev) => ({
+                          ...prev,
+                          use_account_saving_day: checked ? "true" : "false",
+                        }))
+                      }
+                    />
+                  </SettingRow>
+
+                  <SettingRow
+                    label="Frequency Unit"
+                    description="Billing cycle unit for automated savings invoices."
+                  >
+                    <StyledSelect
+                      value={savingsPlanForm.frequency_unit}
+                      onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, frequency_unit: val }))}
+                      placeholder="Select unit"
+                      disabled={!canEditSavingsPlan}
+                      options={[
+                        { value: "MONTH", label: "Month" },
+                        { value: "WEEK", label: "Week" },
+                        { value: "DAY", label: "Day" },
+                        { value: "YEAR", label: "Year" },
+                      ]}
+                    />
+                  </SettingRow>
+
+                  <SettingRow
+                    label="Frequency Interval"
+                    htmlFor="sp_frequency_value"
+                    description="Number of units between each billing run (e.g. 1 = every month/week)."
+                    controlWidth="sm"
+                  >
+                    <Input
+                      id="sp_frequency_value"
+                      type="text"
+                      placeholder="e.g. 1"
+                      value={savingsPlanForm.frequency_value}
+                      onChange={(e) => setSavingsPlanForm((prev) => ({ ...prev, frequency_value: e.target.value }))}
+                      disabled={!canEditSavingsPlan}
+                      className={memberInputClass}
+                    />
+                  </SettingRow>
+
+                  {savingsPlanForm.use_account_saving_day !== "true" && (
+                    <>
+                      <SettingRow
+                        label="Auto Savings Day"
+                        description="Day or rule on which recurring branch savings billing triggers."
+                        align="start"
+                        controlWidth="lg"
+                      >
+                        <div className="space-y-2.5">
+                          {savingsPlanForm.frequency_unit === "MONTH" && (
+                            <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/60 p-1 text-xs font-medium">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAutoSavingsDayMode("fixed")
+                                  setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: "Monday" }))
+                                }}
+                                className={`rounded-md px-2 py-1 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+                                  autoSavingsDayMode === "fixed"
+                                    ? "bg-brand text-brand-foreground font-semibold"
+                                    : "text-muted-foreground hover:text-foreground"
+                                }`}
+                                disabled={!canEditSavingsPlan}
+                              >
+                                Weekday
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAutoSavingsDayMode("ordinal")
+                                  setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: "1st Monday" }))
+                                }}
+                                className={`rounded-md px-2 py-1 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+                                  autoSavingsDayMode === "ordinal"
+                                    ? "bg-brand text-brand-foreground font-semibold"
+                                    : "text-muted-foreground hover:text-foreground"
+                                }`}
+                                disabled={!canEditSavingsPlan}
+                              >
+                                Ordinal
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAutoSavingsDayMode("includes")
+                                  setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: "includes 4" }))
+                                }}
+                                className={`rounded-md px-2 py-1 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+                                  autoSavingsDayMode === "includes"
+                                    ? "bg-brand text-brand-foreground font-semibold"
+                                    : "text-muted-foreground hover:text-foreground"
+                                }`}
+                                disabled={!canEditSavingsPlan}
+                              >
+                                Includes
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAutoSavingsDayMode("custom")
+                                  setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: "1" }))
+                                }}
+                                className={`rounded-md px-2 py-1 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+                                  autoSavingsDayMode === "custom"
+                                    ? "bg-brand text-brand-foreground font-semibold"
+                                    : "text-muted-foreground hover:text-foreground"
+                                }`}
+                                disabled={!canEditSavingsPlan}
+                              >
+                                Day of Month
+                              </button>
+                            </div>
+                          )}
+
+                          {savingsPlanForm.frequency_unit === "DAY" ? (
+                            <p className="text-xs italic text-muted-foreground">
+                              Not required for daily billing frequency.
+                            </p>
+                          ) : savingsPlanForm.frequency_unit === "WEEK" ? (
                             <StyledSelect
-                              value={accountTypeFormStatus}
-                              onChange={(val) => setAccountTypeFormStatus(val)}
-                              options={ACCOUNT_TYPE_STATUS_OPTIONS}
-                              placeholder="Select status"
+                              value={savingsPlanForm.auto_savings_day || ""}
+                              onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: val || null }))}
+                              placeholder="Select day of week (Optional)"
+                              disabled={!canEditSavingsPlan}
+                              options={[
+                                { value: "", label: "None (Based on Start Date)" },
+                                { value: "Sunday", label: "Sunday" },
+                                { value: "Monday", label: "Monday" },
+                                { value: "Tuesday", label: "Tuesday" },
+                                { value: "Wednesday", label: "Wednesday" },
+                                { value: "Thursday", label: "Thursday" },
+                                { value: "Friday", label: "Friday" },
+                                { value: "Saturday", label: "Saturday" },
+                              ]}
                             />
-                          </div>
+                          ) : autoSavingsDayMode === "fixed" ? (
+                            <StyledSelect
+                              value={
+                                savingsPlanForm.auto_savings_day && FIXED_WEEK_DAYS.includes(savingsPlanForm.auto_savings_day)
+                                  ? savingsPlanForm.auto_savings_day
+                                  : "Monday"
+                              }
+                              onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: val }))}
+                              placeholder="Select day of week"
+                              disabled={!canEditSavingsPlan}
+                              options={[
+                                { value: "Sunday", label: "Sunday" },
+                                { value: "Monday", label: "Monday" },
+                                { value: "Tuesday", label: "Tuesday" },
+                                { value: "Wednesday", label: "Wednesday" },
+                                { value: "Thursday", label: "Thursday" },
+                                { value: "Friday", label: "Friday" },
+                                { value: "Saturday", label: "Saturday" },
+                              ]}
+                            />
+                          ) : autoSavingsDayMode === "ordinal" ? (
+                            <StyledSelect
+                              value={savingsPlanForm.auto_savings_day || "1st Monday"}
+                              onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: val }))}
+                              placeholder="Select ordinal weekday"
+                              disabled={!canEditSavingsPlan}
+                              options={ORDINAL_WEEKDAY_OPTIONS}
+                            />
+                          ) : autoSavingsDayMode === "includes" ? (
+                            <StyledSelect
+                              value={savingsPlanForm.auto_savings_day || "includes 4"}
+                              onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: val }))}
+                              placeholder="Select includes day rule"
+                              disabled={!canEditSavingsPlan}
+                              options={INCLUDES_DAY_OPTIONS}
+                            />
+                          ) : (
+                            <Input
+                              id="sp_auto_savings_day"
+                              type="text"
+                              placeholder="e.g. 1, 15, last_day"
+                              value={savingsPlanForm.auto_savings_day || ""}
+                              onChange={(e) => setSavingsPlanForm((prev) => ({ ...prev, auto_savings_day: e.target.value }))}
+                              disabled={!canEditSavingsPlan}
+                              className={memberInputClass}
+                            />
+                          )}
                         </div>
-                        <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-muted/40 p-3.5">
-                          <div>
-                            <p className="text-sm font-semibold text-foreground">Auto-Bill Savings</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              Automatically generate recurring billing invoices for accounts of this type.
+                      </SettingRow>
+
+                      <SettingRow label="Start Date" description="Date when automated savings billing begins.">
+                        <ReeveDatePicker
+                          value={savingsPlanForm.start_date || ""}
+                          onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, start_date: val }))}
+                          placeholder="Select start date"
+                          disabled={!canEditSavingsPlan}
+                        />
+                      </SettingRow>
+
+                      <SettingRow
+                        label="Next Billing Date"
+                        description="Auto-calculated from the start date and schedule rule."
+                      >
+                        <ReeveDatePicker
+                          value={savingsPlanForm.next_billing_date || ""}
+                          onChange={(val) => setSavingsPlanForm((prev) => ({ ...prev, next_billing_date: val }))}
+                          placeholder="Auto-calculated"
+                          disabled={!canEditSavingsPlan}
+                        />
+                      </SettingRow>
+                    </>
+                  )}
+                </SettingsSection>
+              )}
+
+              {/* EMAIL CHANNEL TAB */}
+              {activeTab === "email" && (
+                <EmailChannelSection
+                  emailSettings={emailSettings}
+                  setEmailSettings={setEmailSettings}
+                  canEdit={canEditEmailSettings}
+                  isSuperAdmin={settingsPermissions.isSuperAdmin}
+                  isEditing={isEditingEmail}
+                  isSendingTest={isSendingTestEmail}
+                  onSendTest={handleSendTestEmail}
+                  inputClass={memberInputClass}
+                />
+              )}
+
+              {/* SMS CHANNEL TAB */}
+              {activeTab === "sms" && (
+                <SmsChannelSection
+                  smsSettings={smsSettings}
+                  setSmsSettings={setSmsSettings}
+                  canEdit={canEditEmailSettings}
+                  isSuperAdmin={settingsPermissions.isSuperAdmin}
+                  isEditing={isEditingSms}
+                  isSendingTest={isSendingTestSms}
+                  onSendTest={handleSendTestSms}
+                  inputClass={memberInputClass}
+                />
+              )}
+
+              {/* WHATSAPP CHANNEL TAB */}
+              {activeTab === "whatsapp" && (
+                <WhatsappChannelSection
+                  whatsappSettings={whatsappSettings}
+                  setWhatsappSettings={setWhatsappSettings}
+                  canEdit={canEditEmailSettings}
+                  isSuperAdmin={settingsPermissions.isSuperAdmin}
+                  isEditing={isEditingWhatsApp}
+                  isSendingTest={isSendingTestWhatsApp}
+                  onSendTest={handleSendTestWhatsApp}
+                  inputClass={memberInputClass}
+                />
+              )}
+
+              {/* DOCUMENT TEMPLATES TAB */}
+              {activeTab === "templates" && (
+                <TemplatesSettingsSection
+                  institutionId={institution.id}
+                  institutionName={institution.name}
+                  canEdit={canEditInstitutionConfig}
+                  isEditing={activeDraftEditTab === "templates"}
+                  actionsRef={activeDraftActionsRef}
+                  inputClass={memberInputClass}
+                />
+              )}
+
+              {/* SECURITY TAB */}
+              {activeTab === "security" && (
+                <SecuritySettingsSection
+                  institutionId={institution.id}
+                  currency={config.currency}
+                  canEdit={canEditInstitutionConfig}
+                  isEditing={activeDraftEditTab === "security"}
+                  actionsRef={activeDraftActionsRef}
+                  inputClass={memberInputClass}
+                />
+              )}
+
+              {/* API & WEBHOOKS TAB */}
+              {activeTab === "integrations" && (
+                <IntegrationsApiSettingsSection
+                  institutionId={institution.id}
+                  canEdit={canEditInstitutionConfig}
+                  isEditing={activeDraftEditTab === "integrations"}
+                  actionsRef={activeDraftActionsRef}
+                  inputClass={memberInputClass}
+                />
+              )}
+
+              {/* AUDIT & DATA TAB */}
+              {activeTab === "audit_data" && (
+                <AuditDataSettingsSection
+                  institutionId={institution.id}
+                  canEdit={canEditInstitutionConfig}
+                  isEditing={activeDraftEditTab === "audit_data"}
+                  actionsRef={activeDraftActionsRef}
+                  inputClass={memberInputClass}
+                />
+              )}
+
+              {/* BILLING & PAYMENT GATEWAYS TAB */}
+              {activeTab === "billing" && (
+                <BillingPaymentsSection
+                  institutionId={institution.id}
+                  institutionName={institution.name}
+                  institutionType={terminology.type}
+                  currency={config.currency}
+                  branchName={branchProfile?.name}
+                  mobileMoneyModuleEnabled={!!config.modules.mobile_money}
+                  canEdit={canEditInstitutionConfig}
+                  isEditing={activeDraftEditTab === "billing"}
+                  actionsRef={activeDraftActionsRef}
+                  inputClass={memberInputClass}
+                />
+              )}
+
+              {/* INSTITUTION ADMINS TAB */}
+              {activeTab === "admin" && (
+                <SettingsSection
+                  title="Institution Administrators"
+                  description="Active administrators for this institution. Updates automatically when staff change."
+                >
+                  {staffMembers.filter((member) => member.role === "institution_admin").length === 0 ? (
+                    <div className="py-10 text-center text-sm text-muted-foreground">
+                      No admin records found for this institution.
+                    </div>
+                  ) : (
+                    staffMembers
+                      .filter((member) => member.role === "institution_admin")
+                      .sort((a, b) => String(a.full_name || "").localeCompare(String(b.full_name || "")))
+                      .map((member) => (
+                        <div
+                          key={member.id}
+                          className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <p className="truncate text-sm font-medium text-foreground">
+                                {member.full_name || "Unnamed Staff"}
+                              </p>
+                              <Badge
+                                variant="outline"
+                                className="border-brand/30 bg-brand/10 text-[10px] font-semibold text-brand"
+                              >
+                                {formatRole(member.role)}
+                              </Badge>
+                            </div>
+                            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                              {member.email || "No email"}
+                              {member.phone_number ? ` · ${member.phone_number}` : ""}
                             </p>
                           </div>
-                          <label htmlFor="atAutoBill" className="relative inline-flex cursor-pointer">
-                            <input
-                              id="atAutoBill"
-                              type="checkbox"
-                              className="peer sr-only"
-                              checked={accountTypeFormAutoBill === "true"}
-                              onChange={(e) => setAccountTypeFormAutoBill(e.target.checked ? "true" : "false")}
-                            />
-                            <span className="h-5 w-9 rounded-full bg-muted-foreground/30 transition-colors peer-checked:bg-brand" />
-                            <span className="pointer-events-none absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4 peer-checked:bg-brand-foreground" />
-                          </label>
+                          <span
+                            className={`inline-flex shrink-0 items-center self-start rounded-full px-2.5 py-0.5 text-xs font-medium sm:self-center ${
+                              member.status === "Active"
+                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                : "bg-muted text-muted-foreground"
+                            }`}
+                          >
+                            {member.status || "Unknown"}
+                          </span>
                         </div>
-                      </div>
+                      ))
+                  )}
+                </SettingsSection>
+              )}
 
-                      <div className="flex gap-2 justify-end pt-3 border-t border-border">
-                        <Button
-                          variant="outline"
-                          onClick={() => {
-                            setIsAddAccountTypeOpen(false)
-                            setEditingAccountType(null)
-                          }}
-                          disabled={isSavingAccountType}
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          onClick={() => handleSaveAccountType(!!editingAccountType)}
-                          disabled={isSavingAccountType}
-                          className="bg-brand text-brand-foreground hover:bg-brand-700 cursor-pointer"
-                        >
-                          {isSavingAccountType ? "Saving..." : editingAccountType ? "Update Account Type" : "Create Account Type"}
-                        </Button>
-                      </div>
-                    </motion.div>
-                  </motion.div>
-                )}
+              {/* ROLES & PERMISSIONS TAB (Tabbed by Module) */}
+              {activeTab === "permissions" && (
+                <RolePermissionsTabbedSection
+                  branchName={rolePermPayload?.branch?.name}
+                  roles={rolePermPayload?.roles || []}
+                  loading={rolePermLoading}
+                  selectedRoleId={selectedRoleId}
+                  selectedRoleDescription={selectedRoleForPerms?.description}
+                  isAdminBranchRole={isAdminBranchRole}
+                  actorIsSuperForPerms={actorIsSuperForPerms}
+                  rolePermissionsByModule={rolePermissionsByModule}
+                  draftRolePermissionIds={draftRolePermissionIds}
+                  canEdit={settingsPermissions.editRolePermissions}
+                  isEditing={isEditingPermissions}
+                  onRoleChange={handleRolePermissionRoleChange}
+                  onTogglePermission={handleToggleRolePermission}
+                  onBulkUpdatePermissions={setDraftRolePermissionIds}
+                  isPermissionLocked={isPermissionLockedForRole}
+                  formatPermissionLabel={formatPermissionLabel}
+                  inputClass={memberInputClass}
+                />
+              )}
+                </motion.div>
               </AnimatePresence>
-
-              
             </div>
           </div>
+        </div>
+      </div>
     </>
   )
 }

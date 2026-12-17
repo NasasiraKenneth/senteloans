@@ -11,6 +11,8 @@ config({ path: path.join(__dirname, "..", ".env") })
 config({ path: path.join(__dirname, "..", ".env.local") })
 
 import { startEmailWorker } from "../workers/email.worker"
+import { startWhatsAppWorker } from "../workers/whatsapp.worker"
+import { startSmsWorker } from "../workers/sms.worker"
 import { startReportWorker } from "../workers/report.worker"
 import { startInvestmentWorker } from "../workers/investment.worker"
 import { startNotificationWorker } from "../workers/notification.worker"
@@ -24,6 +26,8 @@ console.log(`[start-workers] redis=${maskUrl(REDIS_URL)}`)
 
 const workers = [
   startEmailWorker(),
+  startWhatsAppWorker(),
+  startSmsWorker(),
   startReportWorker(),
   startInvestmentWorker(),
   startNotificationWorker(),

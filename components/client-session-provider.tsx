@@ -18,6 +18,7 @@ import {
   isMoneyLenderInstitutionType,
 } from "@/lib/institution-branch-config"
 import type { ClientSessionData } from "@/lib/client-session-types"
+import { applyAppearanceToDom, extractAppearanceFromConfig } from "@/lib/appearance"
 
 type ClientSessionContextValue = {
   data: ClientSessionData | null
@@ -99,6 +100,19 @@ export function ClientSessionProvider({ children }: { children: ReactNode }) {
     // Session loads once per portal mount; pathname changes must not re-fetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const clientSavedAppearance = extractAppearanceFromConfig(
+    data?.institution?.config as Record<string, unknown> | undefined,
+  )
+  useEffect(() => {
+    if (!clientSavedAppearance) return
+    applyAppearanceToDom(clientSavedAppearance, { persistLocal: true })
+  }, [
+    clientSavedAppearance?.themeMode,
+    clientSavedAppearance?.accentColor,
+    clientSavedAppearance?.compactTables,
+    clientSavedAppearance?.reducedMotion,
+  ])
 
   const institutionType = data?.institution?.type || ""
   const clientTerminology =

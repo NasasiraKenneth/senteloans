@@ -22,7 +22,7 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/50 text-slate-900 flex flex-col font-sans">
+    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
       <AdminHeaderNav />
       <main className="flex-1 w-full px-6 lg:px-10 py-6 overflow-y-auto">
         {children}

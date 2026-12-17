@@ -259,8 +259,8 @@ export default function ExpensesPage() {
       render: (row) => (
         <div className="flex items-center space-x-3">
           <div className="shrink-0">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f7e6d3]">
-              <Receipt className="h-4 w-4 text-[#f08c2b]" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand/15">
+              <Receipt className="h-4 w-4 text-brand" />
             </div>
           </div>
           <div className="font-medium">{row.expense_number}</div>
@@ -294,14 +294,9 @@ export default function ExpensesPage() {
       header: "Created by",
       render: (row) =>
         row.created_by_name ? (
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-linear-to-br from-black/80 to-black/50">
-              <span className="text-xs font-semibold text-[#f08c2b]">{getInitials(row.created_by_name)}</span>
-            </div>
-            <div className="text-sm text-gray-700">{row.created_by_name}</div>
-          </div>
+          <div className="text-sm text-foreground/80">{row.created_by_name}</div>
         ) : (
-          <span className="flex justify-center text-sm text-gray-700">—</span>
+          <span className="flex justify-center text-sm text-muted-foreground">—</span>
         ),
     },
     {
@@ -314,12 +309,7 @@ export default function ExpensesPage() {
       header: "Approved by",
       render: (row) =>
         row.approved_by_name ? (
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-linear-to-br from-emerald-900/80 to-emerald-700/60">
-              <span className="text-xs font-semibold text-emerald-100">{getInitials(row.approved_by_name)}</span>
-            </div>
-            <div className="text-sm text-gray-700">{row.approved_by_name}</div>
-          </div>
+          <div className="text-sm text-foreground/80">{row.approved_by_name}</div>
         ) : (
           <span className="flex justify-center text-sm text-muted-foreground">—</span>
         ),

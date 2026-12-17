@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import DataTable, { DataTableColumn } from "@/components/datatables/DataTable"
 import { useToast } from "@/components/ui/toast"
+import { PageLoader } from "@/components/page-loader"
 import EditAccount from "../edit_account/edit"
 import SavingsAddTransactionModal from "../add_transaction/add"
 import type { SavingsAccountFormValues } from "../forms/accountForm"
@@ -243,7 +244,7 @@ export default function AccountDetailsPage() {
       case "Fixed":
         return "bg-purple-100 text-purple-700 border border-purple-200"
       case "Shares":
-        return "bg-orange-100 text-orange-700 border border-orange-200"
+        return "bg-brand/15 text-brand border border-brand/25"
       case "Current":
         return "bg-cyan-100 text-cyan-700 border border-cyan-200"
       default:
@@ -400,16 +401,7 @@ export default function AccountDetailsPage() {
   }
 
   if (accountLoading) {
-    return (
-      <>
-        <div className="flex min-h-[70vh] w-full items-center justify-center">
-          <div className="text-center">
-            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
-            <p className="text-muted-foreground">Loading account details...</p>
-          </div>
-        </div>
-      </>
-    )
+    return <PageLoader message="Loading account details…" />
   }
 
   if (error || !account) {

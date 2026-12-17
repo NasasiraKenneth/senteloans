@@ -135,11 +135,11 @@ function MemberStatusPieTooltip({
   peopleLabel,
 }: {
   active?: boolean
-  payload?: ReadonlyArray<{ payload: MemberChartDatum }>
+  payload?: ReadonlyArray<{ payload?: MemberChartDatum }>
   total: number
   peopleLabel: string
 }) {
-  if (!active || !payload?.length) return null
+  if (!active || !payload?.length || !payload[0]?.payload) return null
 
   const { name, value, color } = payload[0].payload
   const pct = total > 0 ? Math.round((value / total) * 1000) / 10 : 0
@@ -264,7 +264,7 @@ export default function DashboardPage() {
 
   const memberChartData = useMemo(() => {
     return [
-      { name: "Active", value: stats.activeMembers || 0, color: "#f08c2b" },
+      { name: "Active", value: stats.activeMembers || 0, color: "var(--ui-p-600)" },
       { name: "Inactive", value: stats.inactiveMembers || 0, color: "#374151" },
     ]
   }, [stats.activeMembers, stats.inactiveMembers])
@@ -536,8 +536,8 @@ export default function DashboardPage() {
                         <stop offset="95%" stopColor="#0f0f12" stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="colorSavings" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#f08c2b" stopOpacity={0.25} />
-                        <stop offset="95%" stopColor="#f08c2b" stopOpacity={0} />
+                        <stop offset="5%" stopColor="var(--ui-p-600)" stopOpacity={0.25} />
+                        <stop offset="95%" stopColor="var(--ui-p-600)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <XAxis dataKey="name" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} interval={0} />
@@ -545,10 +545,10 @@ export default function DashboardPage() {
                     <Tooltip
                       contentStyle={{ backgroundColor: "#0f0f12", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "8px" }}
                       labelStyle={{ color: "#ffffff", fontWeight: "bold", fontSize: "11px" }}
-                      itemStyle={{ color: "#f08c2b", fontSize: "11px" }}
+                      itemStyle={{ color: "var(--ui-p-600)", fontSize: "11px" }}
                     />
                     <Area type="monotone" dataKey="Loans" stroke="#0f0f12" strokeWidth={2.5} fillOpacity={1} fill="url(#colorLoans)" connectNulls={false} />
-                    {showSavingsCard && <Area type="monotone" dataKey="Savings" stroke="#f08c2b" strokeWidth={2.5} fillOpacity={1} fill="url(#colorSavings)" connectNulls={false} />}
+                    {showSavingsCard && <Area type="monotone" dataKey="Savings" stroke="var(--ui-p-600)" strokeWidth={2.5} fillOpacity={1} fill="url(#colorSavings)" connectNulls={false} />}
                   </AreaChart>
                 </ResponsiveContainer>
               </div>

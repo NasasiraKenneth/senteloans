@@ -7,6 +7,7 @@ import { NotificationBell } from "@/components/notification-bell"
 import { ChatMessagesButton } from "@/components/chat-messages-button"
 import { InstitutionLogo } from "@/components/institution-logo"
 import { WorkspaceRoleSwitcher } from "@/components/workspace-role-switcher"
+import { ThemeModeToggle } from "@/components/theme-mode-toggle"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -147,6 +148,8 @@ export function DashboardHeader() {
         {/* Right — Actions */}
         <div className="ml-auto flex items-center gap-2">
           <WorkspaceRoleSwitcher />
+
+          <ThemeModeToggle />
 
           {readInstitutionConfigModuleEnabled(session?.institution?.config, "chats") ? (
             <ChatMessagesButton
